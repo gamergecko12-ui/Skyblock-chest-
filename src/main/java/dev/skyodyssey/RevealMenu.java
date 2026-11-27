@@ -41,7 +41,7 @@ public final class RevealMenu extends AbstractContainerMenu {
 
 	private static ItemStack hidden() {
 		if (hiddenStack == null) {
-			hiddenStack = new ItemStack(Items.GRAY_STAINED_GLASS_PANE);
+			hiddenStack = new ItemStack(Items.COAL);
 			hiddenStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("?").withStyle(ChatFormatting.DARK_GRAY));
 		}
 		return hiddenStack;
@@ -49,7 +49,7 @@ public final class RevealMenu extends AbstractContainerMenu {
 
 	private static ItemStack flash() {
 		if (flashStack == null) {
-			flashStack = new ItemStack(Items.YELLOW_STAINED_GLASS_PANE);
+			flashStack = new ItemStack(Items.GLOWSTONE);
 			flashStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("\u2726").withStyle(ChatFormatting.GOLD));
 		}
 		return flashStack;

@@ -28,7 +28,7 @@ public final class IslandGenerator {
 
 	public record Plan(int cx, int cz, long seed, IslandType type, int x, int topY, int z, int radius, int depth, boolean chest, int tier) {
 		public long key() {
-			return key(cx, cz);
+			return IslandGenerator.key(cx, cz);
 		}
 	}
 
@@ -202,7 +202,7 @@ public final class IslandGenerator {
 				if (k <= 3) return Blocks.DIRT.defaultBlockState();
 				return (x < 0.05 ? Blocks.COAL_ORE : Blocks.STONE).defaultBlockState();
 			case BADLANDS: {
-				Block[] bands = {Blocks.TERRACOTTA, Blocks.ORANGE_TERRACOTTA, Blocks.WHITE_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.RED_TERRACOTTA, Blocks.BROWN_TERRACOTTA};
+				Block[] bands = {Blocks.TERRACOTTA, Blocks.SANDSTONE, Blocks.TERRACOTTA, Blocks.TERRACOTTA, Blocks.SANDSTONE, Blocks.TERRACOTTA};
 				if (k == 0) return Blocks.RED_SAND.defaultBlockState();
 				if (x < 0.025) return Blocks.GOLD_ORE.defaultBlockState();
 				return bands[k % bands.length].defaultBlockState();

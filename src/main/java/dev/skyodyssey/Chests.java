@@ -324,8 +324,8 @@ public final class Chests {
 						ItemStack st = container.getItem(i).copy();
 						if (st.isEmpty()) continue;
 						container.setItem(i, ItemStack.EMPTY);
-						p.getInventory().add(st);
-						if (!st.isEmpty()) p.drop(st, false);
+						// /give puts the items into the inventory or drops them at the player's feet
+						Cmd.run(server, "give " + p.getScoreboardName() + " " + LootRoller.idOf(st.getItem()) + " " + st.getCount());
 					}
 					d.pending.remove(key);
 					exploreInUse.remove(key);
