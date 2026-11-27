@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,state=closed": {
+      "model": "skyodyssey:block/exploration_chest_closed"
+    },
+    "facing=east,state=closed": {
+      "model": "skyodyssey:block/exploration_chest_closed",
+      "y": 90
+    },
+    "facing=south,state=closed": {
+      "model": "skyodyssey:block/exploration_chest_closed",
+      "y": 180
+    },
+    "facing=west,state=closed": {
+      "model": "skyodyssey:block/exploration_chest_closed",
+      "y": 270
+    },
+    "facing=north,state=anim": {
+      "model": "skyodyssey:block/exploration_chest_anim"
+    },
+    "facing=east,state=anim": {
+      "model": "skyodyssey:block/exploration_chest_anim",
+      "y": 90
+    },
+    "facing=south,state=anim": {
+      "model": "skyodyssey:block/exploration_chest_anim",
+      "y": 180
+    },
+    "facing=west,state=anim": {
+      "model": "skyodyssey:block/exploration_chest_anim",
+      "y": 270
+    },
+    "facing=north,state=opened": {
+      "model": "skyodyssey:block/exploration_chest_opened"
+    },
+    "facing=east,state=opened": {
+      "model": "skyodyssey:block/exploration_chest_opened",
+      "y": 90
+    },
+    "facing=south,state=opened": {
+      "model": "skyodyssey:block/exploration_chest_opened",
+      "y": 180
+    },
+    "facing=west,state=opened": {
+      "model": "skyodyssey:block/exploration_chest_opened",
+      "y": 270
+    }
+  }
+}

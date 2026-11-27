@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "skyodyssey",
+  "version": "${version}",
+  "name": "Skyblock Odyssey",
+  "description": "A complete Skyblock experience: void world with floating islands, a respawning Mystery Chest with animated 3D lock, one-time exploration chests, a void Nether and a premium playtime HUD.",
+  "authors": ["Skyblock Odyssey"],
+  "license": "MIT",
+  "icon": "assets/skyodyssey/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.skyodyssey.SkyOdyssey"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

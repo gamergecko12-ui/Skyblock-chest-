@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,state=locked": {
+      "model": "skyodyssey:block/mystery_chest_locked"
+    },
+    "facing=east,state=locked": {
+      "model": "skyodyssey:block/mystery_chest_locked",
+      "y": 90
+    },
+    "facing=south,state=locked": {
+      "model": "skyodyssey:block/mystery_chest_locked",
+      "y": 180
+    },
+    "facing=west,state=locked": {
+      "model": "skyodyssey:block/mystery_chest_locked",
+      "y": 270
+    },
+    "facing=north,state=ready": {
+      "model": "skyodyssey:block/mystery_chest_ready"
+    },
+    "facing=east,state=ready": {
+      "model": "skyodyssey:block/mystery_chest_ready",
+      "y": 90
+    },
+    "facing=south,state=ready": {
+      "model": "skyodyssey:block/mystery_chest_ready",
+      "y": 180
+    },
+    "facing=west,state=ready": {
+      "model": "skyodyssey:block/mystery_chest_ready",
+      "y": 270
+    },
+    "facing=north,state=anim": {
+      "model": "skyodyssey:block/mystery_chest_anim"
+    },
+    "facing=east,state=anim": {
+      "model": "skyodyssey:block/mystery_chest_anim",
+      "y": 90
+    },
+    "facing=south,state=anim": {
+      "model": "skyodyssey:block/mystery_chest_anim",
+      "y": 180
+    },
+    "facing=west,state=anim": {
+      "model": "skyodyssey:block/mystery_chest_anim",
+      "y": 270
+    },
+    "facing=north,state=open": {
+      "model": "skyodyssey:block/mystery_chest_open"
+    },
+    "facing=east,state=open": {
+      "model": "skyodyssey:block/mystery_chest_open",
+      "y": 90
+    },
+    "facing=south,state=open": {
+      "model": "skyodyssey:block/mystery_chest_open",
+      "y": 180
+    },
+    "facing=west,state=open": {
+      "model": "skyodyssey:block/mystery_chest_open",
+      "y": 270
+    }
+  }
+}

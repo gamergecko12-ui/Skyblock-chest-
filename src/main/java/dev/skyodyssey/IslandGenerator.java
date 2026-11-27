@@ -1,0 +1,375 @@
+package dev.skyodyssey;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Deterministic floating island generation. The world is split into 128x128 cells; every cell may hold one island
+ * whose position, size, shape, type and chest are derived purely from the world seed. Islands are generated lazily
+ * (once) when a player gets close and are remembered in {@link ModData#cells}.
+ */
+public final class IslandGenerator {
+	public static final int CELL = 128;
+	public static final int FLAGS = 2 | 16; // send to clients, skip neighbour shape updates
+
+	public static final BlockPos START_CENTER = new BlockPos(0, 64, 0);
+	public static final BlockPos START_CHEST = new BlockPos(0, 65, 4);
+
+	private IslandGenerator() {}
+
+	public record Plan(int cx, int cz, long seed, IslandType type, int x, int topY, int z, int radius, int depth, boolean chest, int tier) {
+		public long key() {
+			return key(cx, cz);
+		}
+	}
+
+	public static long key(int cx, int cz) {
+		return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
+	}
+
+	public static int cellOf(int v) {
+		return Math.floorDiv(v + CELL / 2, CELL);
+	}
+
+	private static long mix(long seed, int a, int b) {
+		long h = seed ^ (a * 0x9E3779B97F4A7C15L) ^ (b * 0xC2B2AE3D27D4EB4FL);
+		h ^= (h >>> 33);
+		h *= 0xff51afd7ed558ccdL;
+		h ^= (h >>> 33);
+		h *= 0xc4ceb9fe1a85ec53L;
+		h ^= (h >>> 33);
+		return h;
+	}
+
+	/** Returns the island plan for a cell or null if the cell is empty. Cell (0,0) is the starting island. */
+	public static Plan planFor(long worldSeed, int cx, int cz) {
+		if (cx == 0 && cz == 0) return null;
+		long h = mix(worldSeed, cx, cz);
+		Random r = new Random(h);
+		if (r.nextDouble() > 0.74) return null;
+		int x = cx * CELL + r.nextInt(73) - 36;
+		int z = cz * CELL + r.nextInt(73) - 36;
+		int total = 0;
+		for (IslandType t : IslandType.values()) total += t.weight;
+		int roll = r.nextInt(total);
+		IslandType type = IslandType.FOREST;
+		for (IslandType t : IslandType.values()) {
+			roll -= t.weight;
+			if (roll < 0) {
+				type = t;
+				break;
+			}
+		}
+		int radius = 7 + r.nextInt(14);
+		int topY = 36 + r.nextInt(80);
+		int depth = (int) (radius * 0.7) + 3;
+		boolean chest = r.nextDouble() < type.chestChance;
+		int tier = type.baseTier + (r.nextDouble() < 0.25 ? 1 : 0) + (radius >= 17 && r.nextDouble() < 0.4 ? 1 : 0);
+		tier = Math.max(1, Math.min(4, tier));
+		return new Plan(cx, cz, h, type, x, topY, z, radius, depth, chest, tier);
+	}
+
+	// ------------------------------------------------------------------ helpers
+
+	private static void set(ServerLevel l, int x, int y, int z, BlockState s) {
+		l.setBlock(new BlockPos(x, y, z), s, FLAGS);
+	}
+
+	private static void set(ServerLevel l, int x, int y, int z, Block b) {
+		set(l, x, y, z, b.defaultBlockState());
+	}
+
+	private static boolean isAir(ServerLevel l, int x, int y, int z) {
+		return l.getBlockState(new BlockPos(x, y, z)).isAir();
+	}
+
+	private static void preload(ServerLevel l, int minX, int minZ, int maxX, int maxZ) {
+		for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+			for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+				l.getChunk(cx, cz);
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ exploration islands
+
+	public static void generate(ServerLevel level, ModData data, Plan p) {
+		Random r = new Random(p.seed());
+		int R = p.radius();
+		preload(level, p.x() - R - 6, p.z() - R - 6, p.x() + R + 6, p.z() + R + 6);
+		double a = r.nextDouble() * Math.PI * 2, b = r.nextDouble() * Math.PI * 2, c = r.nextDouble() * Math.PI * 2;
+		List<int[]> surface = new ArrayList<>();
+		for (int dx = -R; dx <= R; dx++) {
+			for (int dz = -R; dz <= R; dz++) {
+				double d = Math.sqrt(dx * dx + dz * dz);
+				double th = Math.atan2(dz, dx);
+				double rr = R * (0.72 + 0.28 * (0.5 * Math.sin(2 * th + a) + 0.3 * Math.sin(3 * th + b) + 0.2 * Math.sin(5 * th + c)));
+				if (d > rr) continue;
+				double t = d / rr;
+				int depth = (int) Math.round(p.depth() * Math.sqrt(Math.max(0, 1 - t * t))) + 1;
+				depth += r.nextInt(3) - 1;
+				depth = Math.max(1, depth);
+				for (int k = 0; k <= depth; k++) {
+					BlockState s = pick(p.type(), k, depth, r);
+					set(level, p.x() + dx, p.topY() - k, p.z() + dz, s);
+				}
+				if (t < 0.88) surface.add(new int[]{p.x() + dx, p.z() + dz, (int) (t * 100)});
+			}
+		}
+		// glow clusters under rare / nether islands
+		if (p.type() == IslandType.NETHER || p.type() == IslandType.RARE) {
+			Block glow = p.type() == IslandType.NETHER ? Blocks.GLOWSTONE : Blocks.SEA_LANTERN;
+			int bottom = p.topY() - p.depth() - 1;
+			for (int i = 0; i < 3; i++) set(level, p.x() + r.nextInt(3) - 1, bottom + r.nextInt(2), p.z() + r.nextInt(3) - 1, glow);
+		}
+		// chest first so trees avoid it
+		int chestX = Integer.MIN_VALUE, chestZ = 0;
+		if (p.chest() && !surface.isEmpty()) {
+			List<int[]> inner = new ArrayList<>();
+			for (int[] s : surface) if (s[2] < 55) inner.add(s);
+			int[] s = inner.isEmpty() ? surface.get(r.nextInt(surface.size())) : inner.get(r.nextInt(inner.size()));
+			chestX = s[0];
+			chestZ = s[1];
+		}
+		decorate(level, p, r, surface, chestX, chestZ);
+		if (p.chest() && chestX != Integer.MIN_VALUE) {
+			Direction[] dirs = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+			Direction facing = dirs[r.nextInt(4)];
+			BlockPos cp = new BlockPos(chestX, p.topY() + 1, chestZ);
+			level.setBlock(cp, ModBlocks.EXPLORATION_CHEST.defaultBlockState().setValue(ExplorationChestBlock.FACING, facing), FLAGS);
+			data.chestMeta.put(cp.asLong(), p.type().ordinal() * 10 + p.tier());
+		}
+		data.cells.add(p.key());
+		data.markDirty();
+	}
+
+	private static BlockState pick(IslandType type, int k, int depth, Random r) {
+		boolean core = k > 3;
+		boolean deep = k > depth * 0.6;
+		double x = r.nextDouble();
+		switch (type) {
+			case FOREST, JUNGLE:
+				if (k == 0) return Blocks.GRASS_BLOCK.defaultBlockState();
+				if (k <= 3) return (type == IslandType.JUNGLE && x < 0.25 ? Blocks.MOSS_BLOCK : Blocks.DIRT).defaultBlockState();
+				return (x < 0.06 ? Blocks.COAL_ORE : x < 0.1 ? Blocks.IRON_ORE : x < 0.25 ? Blocks.COBBLESTONE : Blocks.STONE).defaultBlockState();
+			case MINING:
+				if (k == 0) return (x < 0.1 ? Blocks.GRAVEL : Blocks.STONE).defaultBlockState();
+				Block base = deep ? Blocks.DEEPSLATE : Blocks.STONE;
+				if (x < 0.07) return Blocks.COAL_ORE.defaultBlockState();
+				if (x < 0.115) return Blocks.IRON_ORE.defaultBlockState();
+				if (x < 0.15) return Blocks.COPPER_ORE.defaultBlockState();
+				if (x < 0.17) return Blocks.GOLD_ORE.defaultBlockState();
+				if (x < 0.195) return Blocks.REDSTONE_ORE.defaultBlockState();
+				if (x < 0.215) return Blocks.LAPIS_ORE.defaultBlockState();
+				if (deep && x < 0.228) return Blocks.DIAMOND_ORE.defaultBlockState();
+				if (deep && x < 0.232) return Blocks.EMERALD_ORE.defaultBlockState();
+				return base.defaultBlockState();
+			case DESERT:
+				if (k <= 3) return Blocks.SAND.defaultBlockState();
+				return (x < 0.04 ? Blocks.GOLD_ORE : Blocks.SANDSTONE).defaultBlockState();
+			case SNOW:
+				if (k == 0) return Blocks.SNOW_BLOCK.defaultBlockState();
+				if (k <= 2) return (x < 0.5 ? Blocks.SNOW_BLOCK : Blocks.DIRT).defaultBlockState();
+				return (x < 0.2 ? Blocks.PACKED_ICE : x < 0.3 ? Blocks.ICE : x < 0.34 ? Blocks.IRON_ORE : Blocks.STONE).defaultBlockState();
+			case NETHER:
+				if (k == 0) return (x < 0.15 ? Blocks.SOUL_SAND : Blocks.NETHERRACK).defaultBlockState();
+				if (x < 0.06) return Blocks.NETHER_QUARTZ_ORE.defaultBlockState();
+				if (x < 0.1) return Blocks.NETHER_GOLD_ORE.defaultBlockState();
+				if (x < 0.14) return Blocks.MAGMA_BLOCK.defaultBlockState();
+				if (deep && x < 0.145) return Blocks.ANCIENT_DEBRIS.defaultBlockState();
+				if (x < 0.3) return (deep ? Blocks.BLACKSTONE : Blocks.BASALT).defaultBlockState();
+				return Blocks.NETHERRACK.defaultBlockState();
+			case RARE:
+				if (k == 0) return (x < 0.18 ? Blocks.BUDDING_AMETHYST : Blocks.AMETHYST_BLOCK).defaultBlockState();
+				if (k <= 2) return Blocks.CALCITE.defaultBlockState();
+				if (x < 0.06) return Blocks.DIAMOND_ORE.defaultBlockState();
+				if (x < 0.1) return Blocks.EMERALD_ORE.defaultBlockState();
+				if (x < 0.15) return Blocks.GOLD_ORE.defaultBlockState();
+				if (x < 0.19) return Blocks.LAPIS_ORE.defaultBlockState();
+				if (deep && x < 0.2) return Blocks.ANCIENT_DEBRIS.defaultBlockState();
+				return Blocks.DEEPSLATE.defaultBlockState();
+			case MUSHROOM:
+				if (k == 0) return Blocks.MYCELIUM.defaultBlockState();
+				if (k <= 3) return Blocks.DIRT.defaultBlockState();
+				return (x < 0.05 ? Blocks.COAL_ORE : Blocks.STONE).defaultBlockState();
+			case BADLANDS: {
+				Block[] bands = {Blocks.TERRACOTTA, Blocks.ORANGE_TERRACOTTA, Blocks.WHITE_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.RED_TERRACOTTA, Blocks.BROWN_TERRACOTTA};
+				if (k == 0) return Blocks.RED_SAND.defaultBlockState();
+				if (x < 0.025) return Blocks.GOLD_ORE.defaultBlockState();
+				return bands[k % bands.length].defaultBlockState();
+			}
+			default:
+				return Blocks.STONE.defaultBlockState();
+		}
+	}
+
+	private static void decorate(ServerLevel l, Plan p, Random r, List<int[]> surface, int chestX, int chestZ) {
+		if (surface.isEmpty()) return;
+		int y = p.topY() + 1;
+		List<int[]> trees = new ArrayList<>();
+		int attempts = Math.max(3, p.radius() / 2 + r.nextInt(4));
+		for (int i = 0; i < surface.size() * 2 && attempts > 0; i++) {
+			int[] s = surface.get(r.nextInt(surface.size()));
+			if (s[2] > 75) continue;
+			if (Math.abs(s[0] - chestX) <= 2 && Math.abs(s[1] - chestZ) <= 2) continue;
+			boolean near = false;
+			for (int[] t : trees) if (Math.abs(t[0] - s[0]) < 5 && Math.abs(t[1] - s[1]) < 5) near = true;
+			if (near) continue;
+			boolean placed = false;
+			switch (p.type()) {
+				case FOREST -> {
+					Block log = r.nextInt(4) == 0 ? Blocks.BIRCH_LOG : Blocks.OAK_LOG;
+					Block leaf = log == Blocks.BIRCH_LOG ? Blocks.BIRCH_LEAVES : Blocks.OAK_LEAVES;
+					tree(l, s[0], y, s[1], log, leaf, 4 + r.nextInt(3), 2, false);
+					placed = true;
+				}
+				case JUNGLE -> {
+					tree(l, s[0], y, s[1], Blocks.JUNGLE_LOG, Blocks.JUNGLE_LEAVES, 7 + r.nextInt(5), 3, false);
+					placed = true;
+				}
+				case SNOW -> {
+					tree(l, s[0], y, s[1], Blocks.SPRUCE_LOG, Blocks.SPRUCE_LEAVES, 6 + r.nextInt(4), 2, true);
+					placed = true;
+				}
+				case MUSHROOM -> {
+					giantMushroom(l, s[0], y, s[1], r);
+					placed = true;
+				}
+				case DESERT, BADLANDS -> {
+					cactus(l, s[0], y, s[1], 1 + r.nextInt(3));
+					placed = true;
+				}
+				default -> {
+				}
+			}
+			if (placed) {
+				trees.add(s);
+				attempts--;
+			}
+		}
+		// ground cover
+		for (int[] s : surface) {
+			if (!isAir(l, s[0], y, s[1])) continue;
+			if (Math.abs(s[0] - chestX) <= 0 && Math.abs(s[1] - chestZ) <= 0) continue;
+			double x = r.nextDouble();
+			switch (p.type()) {
+				case FOREST, JUNGLE -> {
+					if (x < 0.10) set(l, s[0], y, s[1], Blocks.SHORT_GRASS);
+					else if (x < 0.115) set(l, s[0], y, s[1], Blocks.FERN);
+					else if (x < 0.125) set(l, s[0], y, s[1], Blocks.DANDELION);
+					else if (x < 0.135) set(l, s[0], y, s[1], Blocks.POPPY);
+				}
+				case DESERT, BADLANDS -> {
+					if (x < 0.03) set(l, s[0], y, s[1], Blocks.DEAD_BUSH);
+				}
+				case SNOW -> {
+					if (x < 0.5) set(l, s[0], y, s[1], Blocks.SNOW);
+				}
+				case MUSHROOM -> {
+					if (x < 0.05) set(l, s[0], y, s[1], Blocks.RED_MUSHROOM);
+					else if (x < 0.09) set(l, s[0], y, s[1], Blocks.BROWN_MUSHROOM);
+				}
+				default -> {
+				}
+			}
+		}
+	}
+
+	private static void tree(ServerLevel l, int x, int y, int z, Block log, Block leaves, int h, int leafR, boolean conifer) {
+		BlockState leaf = leaves.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true);
+		for (int i = 0; i < h; i++) set(l, x, y + i, z, log);
+		if (conifer) {
+			for (int ly = y + 2; ly <= y + h + 1; ly++) {
+				int rad = Math.min(leafR, (y + h + 1 - ly + 1) / 2);
+				for (int dx = -rad; dx <= rad; dx++) {
+					for (int dz = -rad; dz <= rad; dz++) {
+						if (Math.abs(dx) == rad && Math.abs(dz) == rad && rad > 1) continue;
+						if ((dx != 0 || dz != 0 || ly > y + h - 1) && isAir(l, x + dx, ly, z + dz)) set(l, x + dx, ly, z + dz, leaf);
+					}
+				}
+			}
+			return;
+		}
+		for (int ly = y + h - 3; ly <= y + h + 1; ly++) {
+			int rad = ly >= y + h ? Math.max(1, leafR - 1 - (ly - (y + h))) : leafR;
+			if (ly == y + h + 1) rad = 1;
+			for (int dx = -rad; dx <= rad; dx++) {
+				for (int dz = -rad; dz <= rad; dz++) {
+					if (Math.abs(dx) == rad && Math.abs(dz) == rad && rad >= 2 && ((dx + dz + ly) & 1) == 0) continue;
+					if (isAir(l, x + dx, ly, z + dz)) set(l, x + dx, ly, z + dz, leaf);
+				}
+			}
+		}
+	}
+
+	private static void giantMushroom(ServerLevel l, int x, int y, int z, Random r) {
+		int h = 3 + r.nextInt(3);
+		Block cap = r.nextBoolean() ? Blocks.RED_MUSHROOM_BLOCK : Blocks.BROWN_MUSHROOM_BLOCK;
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dz = -3; dz <= 3; dz++) {
+				for (int dy = 0; dy <= 2; dy++) {
+					double v = (dx * dx + dz * dz) / 9.0 + (dy * dy) / 4.0;
+					if (v <= 1.0 && isAir(l, x + dx, y + h - 1 + dy, z + dz)) set(l, x + dx, y + h - 1 + dy, z + dz, cap);
+				}
+			}
+		}
+		for (int i = 0; i < h; i++) set(l, x, y + i, z, Blocks.MUSHROOM_STEM);
+	}
+
+	private static void cactus(ServerLevel l, int x, int y, int z, int h) {
+		for (int dy = 0; dy < h; dy++) {
+			if (!isAir(l, x + 1, y + dy, z) || !isAir(l, x - 1, y + dy, z) || !isAir(l, x, y + dy, z + 1) || !isAir(l, x, y + dy, z - 1)) return;
+			set(l, x, y + dy, z, Blocks.CACTUS);
+		}
+	}
+
+	// ------------------------------------------------------------------ starting island
+
+	/** Classic, recognisable start island with tree, pond, sugar cane and the Mystery Chest. */
+	public static void generateStart(ServerLevel level, ModData data) {
+		preload(level, -24, -24, 24, 24);
+		Random r = new Random(0xC1A55C5L);
+		int R = 8;
+		int top = START_CENTER.getY();
+		for (int dx = -R; dx <= R; dx++) {
+			for (int dz = -R; dz <= R; dz++) {
+				double d = Math.sqrt(dx * dx + dz * dz);
+				double th = Math.atan2(dz, dx);
+				double rr = R * (0.78 + 0.22 * (0.6 * Math.sin(2 * th + 0.7) + 0.4 * Math.sin(3 * th + 2.1)));
+				if (d > rr) continue;
+				double t = d / rr;
+				int depth = (int) Math.round(6 * Math.sqrt(Math.max(0, 1 - t * t))) + 1;
+				for (int k = 0; k <= depth; k++) {
+					Block b = k == 0 ? Blocks.GRASS_BLOCK : (k <= 3 ? Blocks.DIRT : (r.nextInt(6) == 0 ? Blocks.COBBLESTONE : Blocks.STONE));
+					set(level, dx, top - k, dz, b);
+				}
+			}
+		}
+		set(level, 0, top - 7, 0, Blocks.BEDROCK);
+		// pond (2x2 -> infinite water)
+		for (int px = 2; px <= 3; px++) for (int pz = -3; pz <= -2; pz++) set(level, px, top, pz, Blocks.WATER);
+		set(level, 1, top + 1, -3, Blocks.SUGAR_CANE);
+		set(level, 4, top + 1, -3, Blocks.SUGAR_CANE);
+		// starter tree
+		tree(level, -4, top + 1, -3, Blocks.OAK_LOG, Blocks.OAK_LEAVES, 5, 2, false);
+		set(level, -2, top + 1, 2, Blocks.SHORT_GRASS);
+		set(level, 3, top + 1, 3, Blocks.DANDELION);
+		set(level, -3, top + 1, 4, Blocks.POPPY);
+		// Mystery Chest
+		level.setBlock(START_CHEST, ModBlocks.MYSTERY_CHEST.defaultBlockState()
+				.setValue(MysteryChestBlock.FACING, Direction.NORTH)
+				.setValue(MysteryChestBlock.STATE, MysteryState.LOCKED), FLAGS);
+		data.mysteryPos = START_CHEST.asLong();
+		data.startGenerated = true;
+		data.markDirty();
+	}
+}

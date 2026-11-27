@@ -1,0 +1,108 @@
+{
+  "textures": {
+    "wood": "skyodyssey:block/mc_wood",
+    "dark": "skyodyssey:block/mc_wood_dark",
+    "band": "skyodyssey:block/mc_band",
+    "gold": "skyodyssey:block/mc_gold",
+    "key": "skyodyssey:block/mc_keyhole",
+    "particle": "skyodyssey:block/mc_wood"
+  },
+  "elements": [
+    {
+      "from": [
+        6.8,
+        8.5,
+        -0.4
+      ],
+      "to": [
+        7.8,
+        12.5,
+        0.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "from": [
+        8.2,
+        8.5,
+        -0.4
+      ],
+      "to": [
+        9.2,
+        12.5,
+        0.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "from": [
+        6.8,
+        12.5,
+        -0.4
+      ],
+      "to": [
+        9.2,
+        13.5,
+        0.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    }
+  ]
+}
