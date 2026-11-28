@@ -4,6 +4,7 @@
     "dark": "skyodyssey:block/mc_wood_dark",
     "steel": "skyodyssey:block/mc_steel",
     "iron": "skyodyssey:block/mc_iron",
+    "brass": "skyodyssey:block/mc_brass",
     "lockface": "skyodyssey:block/mc_lock_red",
     "top_in": "skyodyssey:block/mc_wood_dark",
     "particle": "skyodyssey:block/mc_wood"

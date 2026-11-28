@@ -4,6 +4,7 @@
     "dark": "skyodyssey:block/ec_wood_dark",
     "steel": "skyodyssey:block/ec_metal",
     "iron": "skyodyssey:block/ec_metal",
+    "brass": "skyodyssey:block/ec_metal",
     "lockface": "skyodyssey:block/ec_gem",
     "gem": "skyodyssey:block/ec_gem",
     "top_in": "skyodyssey:block/ec_wood_dark",
@@ -104,6 +105,35 @@
     },
     {
       "from": [
+        0.3,
+        1.6,
+        0.3
+      ],
+      "to": [
+        15.7,
+        2.2,
+        15.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
         0.8,
         8.9,
         0.8
@@ -115,23 +145,23 @@
       ],
       "faces": {
         "north": {
-          "texture": "#steel"
+          "texture": "#brass"
         },
         "south": {
-          "texture": "#steel"
+          "texture": "#brass"
         },
         "east": {
-          "texture": "#steel"
+          "texture": "#brass"
         },
         "west": {
-          "texture": "#steel"
+          "texture": "#brass"
         }
       }
     },
     {
       "from": [
         0.6,
-        1.6,
+        2.2,
         0.6
       ],
       "to": [
@@ -157,7 +187,7 @@
     {
       "from": [
         0.6,
-        1.6,
+        2.2,
         13.4
       ],
       "to": [
@@ -183,7 +213,7 @@
     {
       "from": [
         13.4,
-        1.6,
+        2.2,
         0.6
       ],
       "to": [
@@ -209,7 +239,7 @@
     {
       "from": [
         13.4,
-        1.6,
+        2.2,
         13.4
       ],
       "to": [
@@ -235,7 +265,7 @@
     {
       "from": [
         4,
-        1.6,
+        2.2,
         0.7
       ],
       "to": [
@@ -260,8 +290,60 @@
     },
     {
       "from": [
+        4.5,
+        3.4,
+        0.5
+      ],
+      "to": [
+        5.5,
+        4.4,
+        0.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        6.6,
+        0.5
+      ],
+      "to": [
+        5.5,
+        7.6,
+        0.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
         10,
-        1.6,
+        2.2,
         0.7
       ],
       "to": [
@@ -281,6 +363,58 @@
         },
         "west": {
           "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        3.4,
+        0.5
+      ],
+      "to": [
+        11.5,
+        4.4,
+        0.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        6.6,
+        0.5
+      ],
+      "to": [
+        11.5,
+        7.6,
+        0.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
         }
       }
     },

@@ -29,6 +29,7 @@ public final class ModData {
 
 	// --- mystery chest ---
 	public long chestDurationTicks = 1200L * Config.defaultChestMinutes;
+	public boolean chestStarted = false;   // countdown only runs after the timer was started once with /start
 	public boolean chestReady = false;
 	public long chestRemaining = chestDurationTicks;
 	public final ItemEntry[] chestLoot = new ItemEntry[SLOTS];
@@ -69,6 +70,7 @@ public final class ModData {
 		d.mysteryPos = lng(p, "mysteryPos", Long.MIN_VALUE);
 		d.chestDurationTicks = Math.max(1200L, lng(p, "chestDurationTicks", d.chestDurationTicks));
 		d.chestReady = bool(p, "chestReady", false);
+		d.chestStarted = bool(p, "chestStarted", false);
 		d.chestRemaining = lng(p, "chestRemaining", d.chestDurationTicks);
 		d.timerTicks = Math.max(0, lng(p, "timerTicks", 0));
 		d.timerRunning = bool(p, "timerRunning", false);
@@ -119,6 +121,7 @@ public final class ModData {
 		p.setProperty("mysteryPos", Long.toString(mysteryPos));
 		p.setProperty("chestDurationTicks", Long.toString(chestDurationTicks));
 		p.setProperty("chestReady", Boolean.toString(chestReady));
+		p.setProperty("chestStarted", Boolean.toString(chestStarted));
 		p.setProperty("chestRemaining", Long.toString(chestRemaining));
 		p.setProperty("timerTicks", Long.toString(timerTicks));
 		p.setProperty("timerRunning", Boolean.toString(timerRunning));

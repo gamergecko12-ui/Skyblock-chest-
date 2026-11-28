@@ -19,7 +19,7 @@ public final class SkyCommands {
 				.executes(ctx -> {
 					ModData data = SkyOdyssey.data();
 					long mins = data.chestDurationTicks / 1200;
-					String state = data.chestReady ? "ready to open" : String.format("opens in %02d:%02d", Math.max(1, data.chestRemaining / 20) / 60, Math.max(1, data.chestRemaining / 20) % 60);
+					String state = data.chestReady ? "ready to open" : !data.chestStarted ? "waiting for /start" : String.format("opens in %02d:%02d", Math.max(1, data.chestRemaining / 20) / 60, Math.max(1, data.chestRemaining / 20) % 60);
 					ctx.getSource().sendSuccess(() -> msg("Mystery Chest respawn time: " + mins + " minute(s), currently " + state + ". Use /chest <minutes> to change it.", ChatFormatting.YELLOW), false);
 					return 1;
 				})
@@ -41,8 +41,11 @@ public final class SkyCommands {
 				ctx.getSource().sendSuccess(() -> msg("The timer is already running.", ChatFormatting.GRAY), false);
 			} else {
 				data.timerRunning = true;
+				boolean first = !data.chestStarted;
+				data.chestStarted = true;
 				data.markDirty();
-				ctx.getSource().sendSuccess(() -> msg("Timer started.", ChatFormatting.GREEN), true);
+				data.save();
+				ctx.getSource().sendSuccess(() -> msg(first ? "Timer started. The Mystery Chest countdown has begun!" : "Timer started.", ChatFormatting.GREEN), true);
 			}
 			return 1;
 		}));

@@ -121,7 +121,7 @@ public final class Chests {
 	public static void tick(MinecraftServer server) {
 		ModData d = data();
 		if (!d.startGenerated || mysteryPos() == null) return;
-		if (!d.chestReady && !mysteryInUse && !mysteryAnimLock) {
+		if (d.chestStarted && !d.chestReady && !mysteryInUse && !mysteryAnimLock) {
 			if (--d.chestRemaining <= 0) becomeReady(server);
 		}
 	}
@@ -186,6 +186,11 @@ public final class Chests {
 		ModData d = data();
 		if (mysteryAnimLock || mysteryInUse) {
 			msg(p, "The chest is busy right now.", ChatFormatting.GRAY);
+			return;
+		}
+		if (!d.chestReady && !d.chestStarted) {
+			msg(p, "The chest is locked. Use /start to start the timer - the countdown begins then.", ChatFormatting.RED);
+			snd(server, DIM, pos, "minecraft:block.chest.locked", 1f, 1f);
 			return;
 		}
 		if (!d.chestReady) {

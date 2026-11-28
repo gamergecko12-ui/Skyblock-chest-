@@ -51,12 +51,12 @@ public final class LootRoller {
 
 	// ------------------------------------------------------------------ Mystery chest
 
-	/** Each of the 27 slots independently has a 1/3 chance to hold any registry item with a valid random stack size. */
+	/** Each of the 27 slots independently has a 1/4 chance to hold any registry item with a valid random stack size. */
 	public static ItemEntry[] rollMystery(Random r) {
 		ensure();
 		ItemEntry[] out = new ItemEntry[ModData.SLOTS];
 		for (int i = 0; i < out.length; i++) {
-			if (r.nextInt(3) != 0) continue;
+			if (r.nextInt(4) != 0) continue;
 			Item item = allItems.get(r.nextInt(allItems.size()));
 			int max = maxStack(item);
 			out[i] = entry(item, 1 + r.nextInt(max));

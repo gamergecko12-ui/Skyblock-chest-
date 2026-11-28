@@ -35,7 +35,7 @@ public final class Hud {
 	/** The vanilla XP bar shows the Mystery Chest countdown: full bar = chest is ready. */
 	private static void xpBar(MinecraftServer server, ModData data) {
 		if (!data.startGenerated) return;
-		float progress = data.chestReady ? 1.0f : (float) Math.max(0.0, Math.min(1.0, 1.0 - (double) data.chestRemaining / (double) data.chestDurationTicks));
+		float progress = data.chestReady ? 1.0f : !data.chestStarted ? 0.0f : (float) Math.max(0.0, Math.min(1.0, 1.0 - (double) data.chestRemaining / (double) data.chestDurationTicks));
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			p.connection.send(new ClientboundSetExperiencePacket(progress, 0, 0));
 		}

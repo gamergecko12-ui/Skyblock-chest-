@@ -108,7 +108,7 @@ public class SkyOdyssey implements ModInitializer {
 				data.markDirty();
 				Cmd.run(s, "execute in minecraft:overworld run tp " + p.getScoreboardName() + " 0.5 65 0.5");
 				p.sendSystemMessage(Component.literal("[Skyblock] ").withStyle(ChatFormatting.AQUA)
-						.append(Component.literal("Welcome! Your Mystery Chest unlocks soon. Use /start to start the timer and /chest <minutes> to change the respawn time.").withStyle(ChatFormatting.YELLOW)));
+						.append(Component.literal("Welcome! Use /start to start the timer - your first Mystery Chest countdown begins then. Use /chest <minutes> to change the respawn time.").withStyle(ChatFormatting.YELLOW)));
 			}
 			boolean inNether = nether != null && p.level() == nether;
 			boolean was = IN_NETHER.getOrDefault(id, false);

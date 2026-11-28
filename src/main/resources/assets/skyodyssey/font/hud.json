@@ -3,8 +3,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_00.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue000"
       ]
@@ -12,8 +12,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_01.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue001"
       ]
@@ -21,8 +21,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_02.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue002"
       ]
@@ -30,8 +30,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_03.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue003"
       ]
@@ -39,8 +39,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_04.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue004"
       ]
@@ -48,8 +48,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_05.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue005"
       ]
@@ -57,8 +57,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_06.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue006"
       ]
@@ -66,8 +66,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_07.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue007"
       ]
@@ -75,8 +75,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_08.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue008"
       ]
@@ -84,8 +84,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_09.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue009"
       ]
@@ -93,8 +93,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_10.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue00a"
       ]
@@ -102,8 +102,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_11.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue00b"
       ]
@@ -111,8 +111,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_12.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue00c"
       ]
@@ -120,8 +120,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_13.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue00d"
       ]
@@ -129,8 +129,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_14.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue00e"
       ]
@@ -138,8 +138,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_15.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue00f"
       ]
@@ -147,8 +147,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/panel_16.png",
-      "ascent": -32,
-      "height": 11,
+      "ascent": -30,
+      "height": 9,
       "chars": [
         "\ue010"
       ]
@@ -156,8 +156,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/digits_run.png",
-      "ascent": -34,
-      "height": 9,
+      "ascent": -31,
+      "height": 8,
       "chars": [
         "\ue020\ue021\ue022\ue023\ue024\ue025\ue026\ue027\ue028\ue029"
       ]
@@ -165,8 +165,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/colon_run.png",
-      "ascent": -34,
-      "height": 9,
+      "ascent": -31,
+      "height": 8,
       "chars": [
         "\ue02a"
       ]
@@ -174,8 +174,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/digits_pause.png",
-      "ascent": -34,
-      "height": 9,
+      "ascent": -31,
+      "height": 8,
       "chars": [
         "\ue040\ue041\ue042\ue043\ue044\ue045\ue046\ue047\ue048\ue049"
       ]
@@ -183,8 +183,8 @@
     {
       "type": "bitmap",
       "file": "skyodyssey:font/colon_pause.png",
-      "ascent": -34,
-      "height": 9,
+      "ascent": -31,
+      "height": 8,
       "chars": [
         "\ue04a"
       ]

@@ -2,12 +2,16 @@ package dev.skyodyssey;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +37,18 @@ public final class RevealMenu extends AbstractContainerMenu {
 	private int revealedItems = 0;
 	private boolean closed = false;
 
+	private static ItemStack highlightStack;
+
+	/** Translucent white square (custom item model) that marks the slot currently being revealed. */
+	private static ItemStack highlight() {
+		if (highlightStack == null) {
+			highlightStack = new ItemStack(Items.STICK);
+			highlightStack.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath(SkyOdyssey.MOD_ID, "slot_highlight"));
+			highlightStack.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+		}
+		return highlightStack;
+	}
+
 	private final class RevealSlot extends Slot {
 		private final int idx;
 
@@ -44,6 +60,7 @@ public final class RevealMenu extends AbstractContainerMenu {
 		@Override
 		public ItemStack getItem() {
 			// unrevealed slots look completely empty until their item appears
+			if (state[idx] == 1) return highlight();
 			return state[idx] == 2 ? super.getItem() : ItemStack.EMPTY;
 		}
 
@@ -79,13 +96,10 @@ public final class RevealMenu extends AbstractContainerMenu {
 		for (int col = 0; col < 9; col++) {
 			addSlot(new Slot(inv, col, 8 + col * 18, 143));
 		}
-		for (int i = 0; i < CHEST_SLOTS; i++) {
-			if (loot.getItem(i).isEmpty()) state[i] = 2;
-		}
 		ACTIVE.add(this);
 	}
 
-	/** Called every server tick while the menu is open. */
+	/** Called every server tick while the menu is open: a highlight walks over the slots and reveals them one by one. */
 	public void tickReveal() {
 		if (closed) return;
 		if (cooldown > 0) {
@@ -96,30 +110,26 @@ public final class RevealMenu extends AbstractContainerMenu {
 		String name = owner.getScoreboardName();
 		if (flashSlot >= 0) {
 			state[flashSlot] = 2;
-			revealedItems++;
 			ItemStack st = loot.getItem(flashSlot);
-			boolean special = st.getMaxStackSize() == 1 || st.getCount() == 1;
-			float pitch = 0.7f + Math.min(1.3f, revealedItems * 0.07f);
-			if (special && st.getMaxStackSize() == 1) {
-				Cmd.soundTo(server, name, "minecraft:block.amethyst_block.chime", 0.9f, 1.1f);
-			} else {
-				Cmd.soundTo(server, name, "minecraft:entity.experience_orb.pickup", 0.55f, pitch);
+			if (!st.isEmpty()) {
+				revealedItems++;
+				float pitch = 0.7f + Math.min(1.3f, revealedItems * 0.07f);
+				if (st.getMaxStackSize() == 1) {
+					Cmd.soundTo(server, name, "minecraft:block.amethyst_block.chime", 0.9f, 1.1f);
+				} else {
+					Cmd.soundTo(server, name, "minecraft:entity.experience_orb.pickup", 0.55f, pitch);
+				}
 			}
 			flashSlot = -1;
-			cooldown = 1;
 			return;
 		}
 		if (cursor >= CHEST_SLOTS) return;
 		int slot = cursor++;
-		if (loot.getItem(slot).isEmpty()) {
-			state[slot] = 2;
-			cooldown = 0;
-		} else {
-			state[slot] = 1;
-			flashSlot = slot;
-			Cmd.soundTo(server, name, "minecraft:block.chain.place", 0.35f, 1.6f);
-			cooldown = 1;
-		}
+		state[slot] = 1;
+		flashSlot = slot;
+		boolean empty = loot.getItem(slot).isEmpty();
+		if (!empty) Cmd.soundTo(server, name, "minecraft:block.chain.place", 0.35f, 1.6f);
+		cooldown = empty ? 0 : 2;
 	}
 
 	public boolean isFullyRevealed() {
