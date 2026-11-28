@@ -65,3 +65,10 @@ Kompilierung, Weltgenerierung, Truhen-Animationen, Portal-Bereinigung und HUD-Da
 * Nether: Nach Portal-Ankunft liegen je 2 Obsidianblöcke vor und hinter dem Portal zum Herausgehen.
 * End (Skyblock-Stil): Void, kleine Hauptinsel mit Drache und 4 Obsidian-Säulen mit Kristallen, Trittinseln von der
   Ankunftsplattform (x=100) zur Mitte und 2 Schatzinseln mit Truhen.
+
+## Änderungen in Version 1.2
+* Timer-HUD sitzt jetzt auf Höhe der XP-Leiste (mittig über der Leiste, direkt über der Hotbar).
+* Truhen-GUI: keine Platzhalter mehr, Slots bleiben leer, bis ihr Item aufgedeckt wird.
+* Komplett neues Truhen- und Schlossmodell (32-px-Texturen, Eisenbänder, gewölbter Deckel, Vorhängeschloss mit LED).
+* Neue Animationen: Schloss rattelt, Bügel springt auf, Deckel mit Anlauf, Überschwingen und Einrasten; Schließen mit leichtem Nachfedern.
+* Natürliche Vanilla-Bäume (`/place feature`) und echte Riesenpilze statt selbstgebauter Bäume (Fallback vorhanden).

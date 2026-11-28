@@ -20,7 +20,7 @@ public final class Chests {
 
 	private static final String DIM = "minecraft:overworld";
 	private static final Pose.Vec LID_HINGE = new Pose.Vec(0, 2 / 16.0, 7 / 16.0);
-	private static final Pose.Vec SHACKLE_PIVOT = new Pose.Vec(-0.7 / 16.0, 0, -7.75 / 16.0);
+	private static final Pose.Vec SHACKLE_PIVOT = new Pose.Vec(-0.725 / 16.0, 0, -7.725 / 16.0);
 	private static final double SHACKLE_LIFT = 2 / 16.0;
 
 	private static boolean mysteryInUse = false;
@@ -62,12 +62,25 @@ public final class Chests {
 		}
 	}
 
+	private record Step(double angle, int dur) {}
+
+	/** Plays consecutive interpolated poses (poor man's easing). Returns the total duration in ticks. */
+	private static int play(MinecraftServer s, String dim, BlockPos pos, String part, int yaw, int startDelay, Step... steps) {
+		int t = startDelay;
+		for (Step st : steps) {
+			final int at = t;
+			Scheduler.after(at, () -> movePart(s, dim, pos, part, st.dur(), part.equals("lid") ? lid(yaw, st.angle()) : shackle(yaw, st.angle())));
+			t += st.dur();
+		}
+		return t;
+	}
+
 	private static String lid(int yaw, double angle) {
 		return Pose.transformation(yaw, 'x', angle, LID_HINGE, new Pose.Vec(0, 0, 0));
 	}
 
 	private static String shackle(int yaw, double angle) {
-		return Pose.transformation(yaw, 'y', angle, SHACKLE_PIVOT, new Pose.Vec(0, SHACKLE_LIFT * Math.min(1.4, angle / 45.0), 0));
+		return Pose.transformation(yaw, 'y', angle, SHACKLE_PIVOT, new Pose.Vec(0, SHACKLE_LIFT * Math.max(0.0, Math.min(1.4, angle / 45.0)), 0));
 	}
 
 	private static void fx(MinecraftServer s, String dim, BlockPos pos, String particle, int count, double spread, double speed) {
@@ -136,17 +149,19 @@ public final class Chests {
 			setMystery(level, pos, MysteryState.ANIM);
 			boolean ok = spawnPart(server, DIM, pos, "lid", "mystery_lid", lid(yaw, 0)) & spawnPart(server, DIM, pos, "shackle", "mystery_shackle", shackle(yaw, 0));
 			if (ok) {
-				Scheduler.after(6, () -> {
-					snd(server, DIM, pos, "minecraft:block.iron_trapdoor.open", 1f, 1.4f);
-					movePart(server, DIM, pos, "shackle", 8, shackle(yaw, 75));
-					fx(server, DIM, pos, "minecraft:end_rod", 12, 0.3, 0.05);
+				// 1) the lock rattles, 2) the shackle pops out and swings aside, 3) it settles
+				Scheduler.after(8, () -> snd(server, DIM, pos, "minecraft:block.chain.hit", 0.8f, 1.5f));
+				int end = play(server, DIM, pos, "shackle", yaw, 8, new Step(-6, 2), new Step(6, 3), new Step(-4, 3), new Step(3, 2), new Step(0, 2));
+				Scheduler.after(end, () -> {
+					snd(server, DIM, pos, "minecraft:block.iron_trapdoor.open", 1f, 1.5f);
+					fx(server, DIM, pos, "minecraft:end_rod", 14, 0.3, 0.06);
 				});
-				Scheduler.after(16, () -> {
-					movePart(server, DIM, pos, "shackle", 5, shackle(yaw, 45));
-					snd(server, DIM, pos, "minecraft:block.amethyst_block.chime", 1f, 1.2f);
+				int done = play(server, DIM, pos, "shackle", yaw, end, new Step(84, 4), new Step(52, 3), new Step(45, 3));
+				Scheduler.after(end + 4, () -> snd(server, DIM, pos, "minecraft:block.amethyst_block.chime", 1f, 1.3f));
+				Scheduler.after(done + 2, () -> {
 					fx(server, DIM, pos, "minecraft:happy_villager", 10, 0.4, 0.0);
+					finishMystery(server, pos, MysteryState.READY);
 				});
-				Scheduler.after(24, () -> finishMystery(server, pos, MysteryState.READY));
 				return;
 			}
 			finishMystery(server, pos, MysteryState.READY);
@@ -189,15 +204,15 @@ public final class Chests {
 				&& spawnPart(server, DIM, pos, "lid", "mystery_lid", lid(yaw, 0))
 				& spawnPart(server, DIM, pos, "shackle", "mystery_shackle", shackle(yaw, 45));
 		setMystery(level, pos, disp ? MysteryState.ANIM : MysteryState.OPEN);
-		snd(server, DIM, pos, "minecraft:block.chest.open", 1f, 0.9f);
+		int openDelay = 2;
+		if (!disp) snd(server, DIM, pos, "minecraft:block.chest.open", 1f, 0.95f);
 		if (disp) {
-			Scheduler.after(1, () -> {
-				movePart(server, DIM, pos, "lid", 9, lid(yaw, 62));
-				fx(server, DIM, pos, "minecraft:end_rod", 14, 0.35, 0.04);
-			});
-			Scheduler.after(10, () -> movePart(server, DIM, pos, "lid", 5, lid(yaw, 55)));
+			int total = play(server, DIM, pos, "lid", yaw, 1, new Step(-2.5, 3), new Step(30, 4), new Step(52, 4), new Step(64, 3), new Step(60, 3), new Step(58, 3));
+			Scheduler.after(3, () -> snd(server, DIM, pos, "minecraft:block.chest.open", 1f, 0.95f));
+			Scheduler.after(10, () -> fx(server, DIM, pos, "minecraft:end_rod", 14, 0.35, 0.04));
+			openDelay = total + 1;
 		}
-		Scheduler.after(disp ? 10 : 2, () -> {
+		Scheduler.after(disp ? openDelay : 2, () -> {
 			ServerPlayer sp = server.getPlayerList().getPlayer(p.getUUID());
 			if (sp == null || sp.isRemoved() || sp.level() != level) {
 				closeMystery(server, pos, container, disp, yaw);
@@ -229,15 +244,19 @@ public final class Chests {
 			return;
 		}
 		mysteryAnimLock = true;
-		movePart(server, DIM, pos, "lid", 8, lid(yaw, 0));
-		Scheduler.after(7, () -> snd(server, DIM, pos, "minecraft:block.chest.close", 1f, 0.9f));
+		// lid: small lift, ease down, slam with a tiny bounce
+		int lidEnd = play(server, DIM, pos, "lid", yaw, 0, new Step(66, 2), new Step(34, 4), new Step(10, 4), new Step(0, 2), new Step(5, 1), new Step(0, 2));
+		Scheduler.after(12, () -> {
+			snd(server, DIM, pos, "minecraft:block.chest.close", 1f, 0.9f);
+			fx(server, DIM, pos, "minecraft:poof", 4, 0.3, 0.01);
+		});
+		int end = lidEnd;
 		if (empty) {
-			Scheduler.after(9, () -> {
-				movePart(server, DIM, pos, "shackle", 6, shackle(yaw, 0));
-				snd(server, DIM, pos, "minecraft:block.iron_trapdoor.close", 1f, 1.2f);
-			});
+			end = play(server, DIM, pos, "shackle", yaw, lidEnd + 2, new Step(70, 2), new Step(14, 3), new Step(-2, 2), new Step(0, 2));
+			Scheduler.after(lidEnd + 6, () -> snd(server, DIM, pos, "minecraft:block.iron_trapdoor.close", 1f, 1.3f));
+			Scheduler.after(lidEnd + 9, () -> snd(server, DIM, pos, "minecraft:block.chain.place", 0.8f, 1.4f));
 		}
-		Scheduler.after(empty ? 17 : 10, () -> finishMystery(server, pos, fin));
+		Scheduler.after(end + 2, () -> finishMystery(server, pos, fin));
 	}
 
 	private static String dimOf(MinecraftServer s, ServerLevel l) {
@@ -292,26 +311,26 @@ public final class Chests {
 		exploreInUse.add(key);
 		int yaw = yaw(state.getValue(ExplorationChestBlock.FACING));
 		boolean disp = Config.displayAnimations && spawnPart(server, dim, pos, "lid", "explore_lid", lid(yaw, 0));
-		snd(server, dim, pos, "minecraft:block.chest.open", 1f, 0.8f);
+		int menuDelay = 2;
 		if (disp) {
 			setExplore(level, pos, ExploreState.ANIM);
-			Scheduler.after(1, () -> {
-				movePart(server, dim, pos, "lid", 7, lid(yaw, 66));
-				fx(server, dim, pos, "minecraft:enchant", 30, 0.5, 0.6);
-			});
-			Scheduler.after(9, () -> movePart(server, dim, pos, "lid", 5, lid(yaw, 45)));
-			Scheduler.after(16, () -> {
+			// anticipation, fast swing, overshoot and settle exactly on the static 45 degree opened model
+			int total = play(server, dim, pos, "lid", yaw, 1, new Step(-2.5, 3), new Step(30, 4), new Step(58, 4), new Step(72, 3), new Step(60, 3), new Step(49, 3), new Step(45, 3));
+			Scheduler.after(3, () -> snd(server, dim, pos, "minecraft:block.chest.open", 1f, 0.85f));
+			Scheduler.after(9, () -> fx(server, dim, pos, "minecraft:enchant", 30, 0.5, 0.6));
+			Scheduler.after(total + 1, () -> {
 				killParts(server, dim, pos);
 				setExplore(level, pos, ExploreState.OPENED);
 				d.animating.remove(key);
 				d.markDirty();
 				fx(server, dim, pos, "minecraft:happy_villager", 8, 0.4, 0.0);
 			});
+			menuDelay = 14;
 		} else {
 			setExplore(level, pos, ExploreState.OPENED);
 			d.animating.remove(key);
 		}
-		Scheduler.after(disp ? 10 : 2, () -> {
+		Scheduler.after(menuDelay, () -> {
 			exploreInUse.remove(key);
 			ServerPlayer sp = server.getPlayerList().getPlayer(p.getUUID());
 			if (sp != null && !sp.isRemoved() && sp.level() == level) {

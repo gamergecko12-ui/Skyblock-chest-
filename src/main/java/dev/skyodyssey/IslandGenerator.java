@@ -226,22 +226,12 @@ public final class IslandGenerator {
 			if (near) continue;
 			boolean placed = false;
 			switch (p.type()) {
-				case FOREST -> {
-					Block log = r.nextInt(4) == 0 ? Blocks.BIRCH_LOG : Blocks.OAK_LOG;
-					Block leaf = log == Blocks.BIRCH_LOG ? Blocks.BIRCH_LEAVES : Blocks.OAK_LEAVES;
-					tree(l, s[0], y, s[1], log, leaf, 4 + r.nextInt(3), 2, false);
-					placed = true;
-				}
-				case JUNGLE -> {
-					tree(l, s[0], y, s[1], Blocks.JUNGLE_LOG, Blocks.JUNGLE_LEAVES, 7 + r.nextInt(5), 3, false);
-					placed = true;
-				}
-				case SNOW -> {
-					tree(l, s[0], y, s[1], Blocks.SPRUCE_LOG, Blocks.SPRUCE_LEAVES, 6 + r.nextInt(4), 2, true);
+				case FOREST, JUNGLE, SNOW -> {
+					naturalTree(l, p.type(), s[0], y, s[1], r);
 					placed = true;
 				}
 				case MUSHROOM -> {
-					giantMushroom(l, s[0], y, s[1], r);
+					if (!feature(l, r.nextBoolean() ? "minecraft:huge_red_mushroom" : "minecraft:huge_brown_mushroom", s[0], y, s[1])) giantMushroom(l, s[0], y, s[1], r);
 					placed = true;
 				}
 				case DESERT, BADLANDS -> {
@@ -281,6 +271,29 @@ public final class IslandGenerator {
 				default -> {
 				}
 			}
+		}
+	}
+
+	/** Places a natural vanilla tree/mushroom feature at the given position; falls back to the simple builder. */
+	private static boolean feature(ServerLevel l, String id, int x, int y, int z) {
+		return Cmd.run(l.getServer(), "execute in minecraft:overworld run place feature " + id + " " + x + " " + y + " " + z) > 0;
+	}
+
+	private static void naturalTree(ServerLevel l, IslandType type, int x, int y, int z, Random r) {
+		String f;
+		switch (type) {
+			case JUNGLE -> f = r.nextInt(3) == 0 ? "minecraft:fancy_oak" : "minecraft:jungle_tree";
+			case SNOW -> f = r.nextBoolean() ? "minecraft:spruce" : "minecraft:pine";
+			default -> {
+				int k = r.nextInt(10);
+				f = k < 6 ? "minecraft:oak" : k < 9 ? "minecraft:birch" : "minecraft:fancy_oak";
+			}
+		}
+		if (feature(l, f, x, y, z)) return;
+		switch (type) {
+			case JUNGLE -> tree(l, x, y, z, Blocks.JUNGLE_LOG, Blocks.JUNGLE_LEAVES, 7 + r.nextInt(4), 3, false);
+			case SNOW -> tree(l, x, y, z, Blocks.SPRUCE_LOG, Blocks.SPRUCE_LEAVES, 6 + r.nextInt(3), 2, true);
+			default -> tree(l, x, y, z, Blocks.OAK_LOG, Blocks.OAK_LEAVES, 5 + r.nextInt(2), 2, false);
 		}
 	}
 
@@ -373,8 +386,7 @@ public final class IslandGenerator {
 			tz = (int) Math.round(Math.sin(ta) * td);
 			if (startInside(tx, tz, R, a, b)) break;
 		}
-		boolean birch = r.nextInt(4) == 0;
-		tree(level, tx, top + 1, tz, birch ? Blocks.BIRCH_LOG : Blocks.OAK_LOG, birch ? Blocks.BIRCH_LEAVES : Blocks.OAK_LEAVES, 5 + r.nextInt(2), 2, false);
+		naturalTree(level, IslandType.FOREST, tx, top + 1, tz, r);
 		// chest on the other side of the island, facing the centre
 		int cx = 0, cz = 0;
 		for (int attempt = 0; attempt < 12; attempt++) {

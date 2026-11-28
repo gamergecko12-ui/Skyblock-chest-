@@ -1,7 +1,5 @@
 package dev.skyodyssey;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -10,7 +8,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,25 +33,6 @@ public final class RevealMenu extends AbstractContainerMenu {
 	private int revealedItems = 0;
 	private boolean closed = false;
 
-	private static ItemStack hiddenStack;
-	private static ItemStack flashStack;
-
-	private static ItemStack hidden() {
-		if (hiddenStack == null) {
-			hiddenStack = new ItemStack(Items.COAL);
-			hiddenStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("?").withStyle(ChatFormatting.DARK_GRAY));
-		}
-		return hiddenStack;
-	}
-
-	private static ItemStack flash() {
-		if (flashStack == null) {
-			flashStack = new ItemStack(Items.GLOWSTONE);
-			flashStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("\u2726").withStyle(ChatFormatting.GOLD));
-		}
-		return flashStack;
-	}
-
 	private final class RevealSlot extends Slot {
 		private final int idx;
 
@@ -65,10 +43,8 @@ public final class RevealMenu extends AbstractContainerMenu {
 
 		@Override
 		public ItemStack getItem() {
-			byte s = state[idx];
-			if (s == 0) return hidden();
-			if (s == 1) return flash();
-			return super.getItem();
+			// unrevealed slots look completely empty until their item appears
+			return state[idx] == 2 ? super.getItem() : ItemStack.EMPTY;
 		}
 
 		@Override

@@ -15,69 +15,77 @@ def w(path, obj):
         json.dump(obj, f, indent=2)
 
 def clamp(v): return max(0, min(255, int(v)))
+def lerp(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(len(a)))
+def mul(c, k): return tuple(clamp(v * k) for v in c)
 
-def tex(name, fn):
-    im = Image.new("RGBA", (16, 16))
-    px = im.load()
-    for y in range(16):
-        for x in range(16):
+def tex(name, fn, size=32):
+    im = Image.new("RGBA", (size, size)); px = im.load()
+    for y in range(size):
+        for x in range(size):
             px[x, y] = fn(x, y)
     p = os.path.join(AS, "textures", "block", name + ".png")
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    im.save(p)
+    os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p)
 
-# ------------------------------------------------------------ textures
-def side(base, dark, border, strap, seed):
-    """Chest side: rows 0-4 lid, rows 5-14 body; border lines + vertical iron straps painted in."""
+# ------------------------------------------------------------ 32px textures (tileable, UVs are in 16-unit space)
+def wood(base, seed, mossy=False):
     rnd = random.Random(seed)
-    jitter = [[rnd.randint(-7, 7) for _ in range(16)] for _ in range(16)]
+    streak = [[rnd.uniform(-1, 1) for _ in range(8)] for _ in range(4)]
+    offs = [rnd.randint(0, 31) for _ in range(4)]
+    knots = [(rnd.randint(2, 29), rnd.randint(0, 3) * 8 + 4) for _ in range(2)]
     def f(x, y):
-        if x in (0, 15) or y == 15: return (*dark, 255)
-        edge = x in (1, 14) or y in (0, 4, 5, 14)
-        if edge: return (*border, 255)
-        k = jitter[y][x]
-        if (x in (3, 4, 11, 12)) and y not in (0, 4, 5, 14):
-            s = 1.1 if x in (3, 11) else 0.85
-            return (clamp(strap[0] * s + k * .5), clamp(strap[1] * s + k * .5), clamp(strap[2] * s + k * .5), 255)
-        seam = (y == 9) or (x == 7 + (y // 4) * 2 and y > 5)
-        c = [v * (0.82 if seam else 1) for v in base]
-        return (clamp(c[0] + k), clamp(c[1] + k * .8), clamp(c[2] + k * .6), 255)
+        board, row = y // 8, y % 8
+        if row == 7: return (*mul(base, .45), 255)
+        if row == 0: return (*mul(base, 1.12), 255)
+        xx = (x + offs[board]) % 32
+        if xx in (0, 1) and row not in (0, 7): return (*mul(base, .6), 255)   # butt joint
+        k = 1 + streak[board][row] * .09 + math.sin((x + board * 7) * .45 + row) * .035
+        for (kx, ky) in knots:
+            if (x - kx) ** 2 + ((y - ky) * 1.6) ** 2 < 5: k *= .62
+        if xx in (6, 25) and row in (3, 4): return (150, 150, 158, 255)      # nail heads
+        c = mul(base, k)
+        if mossy and rnd.random() < .035: c = (60, 96, 58)
+        return (*c, 255)
     return f
 
-def topface(base, border, seed):
+def steel(c1, c2, seed, rivets=True):
     rnd = random.Random(seed)
     def f(x, y):
-        if x in (0, 15) or y in (0, 15): return (*border, 255)
-        if x in (1, 14) or y in (1, 14): return (*border, 255)
-        k = rnd.randint(-6, 6)
-        seam = x in (5, 10)
-        c = [v * (0.82 if seam else 1) for v in base]
-        return (clamp(c[0] + k), clamp(c[1] + k * .8), clamp(c[2] + k * .6), 255)
+        t = y / 31
+        v = lerp(c1, c2, t)
+        n = rnd.randint(-5, 5) + math.sin(x * 2.2) * 2
+        c = [clamp(v[i] + n) for i in range(3)]
+        if x in (0, 31) or y in (0, 31): c = [clamp(q * .7) for q in c]
+        if rivets:
+            for (rx, ry) in ((8, 8), (24, 8), (8, 24), (24, 24)):
+                d = (x - rx) ** 2 + (y - ry) ** 2
+                if d <= 5: c = [min(255, int(q * 1.35 + 20)) if (x - rx) + (y - ry) < 0 else int(q * .62) for q in c]
+        return (c[0], c[1], c[2], 255)
     return f
 
 def iron(seed):
     rnd = random.Random(seed)
     def f(x, y):
-        t = y / 15
-        n = rnd.randint(-5, 5)
-        v = 205 - 80 * t + n
-        if x in (0, 15) or y in (0, 15): v *= .72
-        return (clamp(v), clamp(v + 3), clamp(v + 10), 255)
+        hi = max(0, 1 - ((x - 6) ** 2 + (y - 5) ** 2) ** .5 / 26)
+        v = 150 + 95 * hi - 30 * (y / 31) + rnd.randint(-4, 4)
+        if x in (0, 31) or y in (0, 31): v *= .65
+        return (clamp(v), clamp(v + 4), clamp(v + 14), 255)
     return f
 
 def lockface(led):
     base = iron(21)
     def f(x, y):
-        if (x, y) in ((11, 3), (12, 3), (11, 4), (12, 4)): return (*led, 255)
-        if 6 <= x <= 9 and 6 <= y <= 8: return (14, 12, 12, 255)
-        if 7 <= x <= 8 and 9 <= y <= 12: return (14, 12, 12, 255)
+        if 22 <= x <= 25 and 5 <= y <= 8:
+            return (*led, 255) if (x, y) not in ((22, 5),) else (255, 255, 255, 255)
+        cx, cy = 16, 17
+        if (x - cx) ** 2 + (y - 15) ** 2 <= 14: return (12, 10, 10, 255)
+        if abs(x - cx) <= 1 and 15 <= y <= 24: return (12, 10, 10, 255)
+        if (x - cx) ** 2 + (y - 15) ** 2 <= 22: return (70, 72, 80, 255)
         return base(x, y)
     return f
 
 def gem(c):
     def f(x, y):
-        d = max(abs(x - 7.5), abs(y - 7.5))
-        k = 1.25 - d / 8.0 + (.15 if x < 8 and y < 8 else 0) + (.1 if (x + y) % 5 == 0 else 0)
+        d = max(abs(x - 15.5), abs(y - 15.5)); k = 1.25 - d / 16 + (.18 if x < 16 and y < 16 else 0) + (.1 if (x + y) % 9 == 0 else 0)
         return (clamp(c[0] * k), clamp(c[1] * k), clamp(c[2] * k), 255)
     return f
 
@@ -85,99 +93,109 @@ def coins(seed):
     rnd = random.Random(seed)
     def f(x, y):
         v = rnd.random()
-        return (255, 250, 170, 255) if v > .85 else (240, 190, 50, 255) if v > .45 else (170, 110, 20, 255)
+        return (255, 250, 170, 255) if v > .88 else (244, 196, 56, 255) if v > .5 else (176, 114, 22, 255)
     return f
 
-def dark(seed):
-    rnd = random.Random(seed)
-    return lambda x, y: (clamp(36 + rnd.randint(-5, 5)), clamp(26 + rnd.randint(-4, 4)), clamp(18 + rnd.randint(-3, 3)), 255)
-
-tex("mc_side", side((158, 106, 54), (60, 36, 18), (96, 58, 28), (150, 152, 162), 1))
-tex("mc_top", topface((166, 112, 58), (96, 58, 28), 2))
-tex("mc_dark", dark(3))
+tex("mc_wood", wood((168, 112, 56), 1))
+tex("mc_wood_dark", wood((92, 56, 28), 2))
+tex("mc_steel", steel((120, 124, 136), (84, 88, 100), 3))
 tex("mc_iron", iron(4))
-tex("mc_lock_red", lockface((235, 55, 55)))
-tex("mc_lock_green", lockface((70, 240, 110)))
+tex("mc_lock_red", lockface((240, 60, 60)))
+tex("mc_lock_green", lockface((80, 240, 120)))
 tex("mc_inside_gold", coins(7))
-tex("ec_side", side((74, 54, 38), (28, 18, 10), (40, 27, 16), (56, 150, 136), 11))
-tex("ec_top", topface((80, 58, 40), (40, 27, 16), 12))
-tex("ec_dark", dark(13))
-tex("ec_metal", side((56, 150, 136), (20, 60, 55), (30, 90, 82), (120, 210, 190), 14))
+tex("ec_wood", wood((76, 54, 38), 11, mossy=True))
+tex("ec_wood_dark", wood((40, 28, 18), 12))
+tex("ec_metal", steel((70, 170, 150), (38, 110, 98), 13))
 tex("ec_gem", gem((70, 230, 255)))
 
 # ------------------------------------------------------------ model helpers
-def cube(a, b, faces, rot=None):
-    el = {"from": list(a), "to": list(b), "faces": {}}
-    for face, spec in faces.items():
-        if not spec: continue
-        if isinstance(spec, str): spec = {"texture": "#" + spec}
-        else: spec = {"texture": "#" + spec[0], **({"uv": spec[1]} if len(spec) > 1 else {})}
-        el["faces"][face] = spec
+ALLF = ["north", "south", "east", "west", "up", "down"]
+SIDES = ["north", "south", "east", "west"]
+def box(a, b, tex_name, skip=(), rot=None, over=None):
+    faces = {}
+    for f in ALLF:
+        if f in skip: continue
+        faces[f] = {"texture": "#" + tex_name}
+    for f, spec in (over or {}).items():
+        faces[f] = spec if isinstance(spec, dict) else {"texture": "#" + spec}
+    el = {"from": list(a), "to": list(b), "faces": faces}
     if rot: el["rotation"] = rot
     return el
 
-SIDES = ["north", "south", "east", "west"]
 HINGE = [8, 10, 15]
 def lid_rot(): return {"origin": HINGE, "axis": "x", "angle": 45}
 
-def base_elements():
-    f = {s: ("side", [1, 5, 15, 15]) for s in SIDES}
-    f["down"] = "dark"
-    return [cube([1, 0, 1], [15, 10, 15], f), cube([1, 9.7, 1], [15, 9.7, 15], {"up": "top_in"})]
+def base_elements(corner="steel"):
+    els = [box([1, 0, 1], [15, 10, 15], "wood", skip=("up", "down")),
+           box([1, 0, 1], [15, 0.01, 15], "dark", skip=("up", "north", "south", "east", "west")),
+           {"from": [1, 9.7, 1], "to": [15, 9.7, 15], "faces": {"up": {"texture": "#top_in"}}},
+           box([0.5, 0, 0.5], [15.5, 1.6, 15.5], "dark"),
+           box([0.8, 8.9, 0.8], [15.2, 10, 15.2], corner, skip=("up", "down"))]
+    for x in (0.6, 13.4):
+        for z in (0.6, 13.4):
+            els.append(box([x, 1.6, z], [x + 2, 8.9, z + 2], corner, skip=("up", "down")))
+    for x in (4, 10):
+        els.append(box([x, 1.6, 0.7], [x + 2, 8.9, 15.3], corner, skip=("up", "down")))
+    return els
 
-def lid_elements(rot=None):
-    f = {s: ("side", [1, 0, 15, 5]) for s in SIDES}
-    f["up"] = ("top", [1, 1, 15, 15]); f["down"] = "dark"
-    return [cube([1, 10, 1], [15, 15, 15], f, rot)]
+def lid_elements(rot=None, corner="steel"):
+    els = [box([1, 10, 1], [15, 12, 15], "wood", skip=("down",), rot=rot, over={"down": "dark"}),
+           box([1.8, 12, 1.4], [14.2, 13.3, 14.6], "wood", skip=("down",), rot=rot),
+           box([3, 13.3, 2], [13, 14.2, 14], "wood", skip=("down",), rot=rot),
+           box([0.8, 10, 0.8], [15.2, 10.9, 15.2], corner, skip=("up", "down"), rot=rot)]
+    for x in (4, 10):
+        els.append(box([x, 10, 0.7], [x + 2, 12.05, 15.3], corner, skip=("down",), rot=rot))
+        els.append(box([x, 12, 1.2], [x + 2, 13.35, 14.8], corner, skip=("down",), rot=rot))
+        els.append(box([x, 13.3, 1.8], [x + 2, 14.25, 14.2], corner, skip=("down",), rot=rot))
+    return els
 
 def hasp(rot=None):
-    return [cube([6.75, 8.8, 0.55], [9.25, 12.2, 1.0], {s: "iron" for s in SIDES + ["up", "down"]}, rot)]
+    return [box([6.3, 8.8, 0.55], [9.7, 12.2, 1.0], "steel", rot=rot),
+            box([6.5, 11.5, 0.45], [9.5, 11.9, 0.55], "steel", rot=rot)]
 
 def padlock():
-    f = {s: "iron" for s in ["south", "east", "west", "up", "down"]}
-    f["north"] = ("lockface", [0, 0, 16, 16])
-    return [cube([6.5, 5.6, -0.4], [9.5, 8.6, 1.0], f)]
+    front = {"north": {"texture": "#lockface", "uv": [0, 0, 16, 16]}}
+    return [box([6.3, 5.4, -0.6], [9.7, 8.6, 1.0], "iron", over=front),
+            box([6.7, 8.6, -0.4], [9.3, 8.9, 0.8], "iron"),
+            box([6.7, 5.1, -0.4], [9.3, 5.4, 0.8], "iron")]
 
 def shackle(lift=0, rot=None):
     y = lift
-    ff = {s: "iron" for s in SIDES + ["up", "down"]}
-    return [cube([7.0, 8.6 + y, 0.0], [7.6, 10.9 + y, 0.5], ff, rot),
-            cube([8.4, 8.6 + y, 0.0], [9.0, 10.9 + y, 0.5], ff, rot),
-            cube([7.0, 10.9 + y, 0.0], [9.0, 11.5 + y, 0.5], ff, rot)]
+    return [box([7.0, 8.9 + y, 0.0], [7.55, 11.0 + y, 0.55], "iron", rot=rot),
+            box([8.45, 8.9 + y, 0.0], [9.0, 11.0 + y, 0.55], "iron", rot=rot),
+            box([7.0, 11.0 + y, 0.0], [9.0, 11.55 + y, 0.55], "iron", rot=rot),
+            box([7.2, 11.55 + y, 0.1], [8.8, 11.75 + y, 0.45], "iron", rot=rot)]
 
 def shackle_open():
-    return shackle(2, {"origin": [7.3, 8.6, 0.25], "axis": "y", "angle": 45})
+    return shackle(2, {"origin": [7.275, 8.9, 0.275], "axis": "y", "angle": 45})
 
 def model(path, textures, elements):
     w(os.path.join(AS, "models", path + ".json"), {"textures": textures, "elements": elements})
 
-def mtex(lock):
-    return {"side": f"{NS}:block/mc_side", "top": f"{NS}:block/mc_top", "dark": f"{NS}:block/mc_dark", "iron": f"{NS}:block/mc_iron",
-            "lockface": f"{NS}:block/{lock}", "top_in": f"{NS}:block/mc_top", "particle": f"{NS}:block/mc_side"}
-
-def mt(lock, top_in): 
-    t = mtex(lock); t["top_in"] = f"{NS}:block/{top_in}"; return t
+def mtex(lock, top_in):
+    return {"wood": f"{NS}:block/mc_wood", "dark": f"{NS}:block/mc_wood_dark", "steel": f"{NS}:block/mc_steel", "iron": f"{NS}:block/mc_iron",
+            "lockface": f"{NS}:block/{lock}", "top_in": f"{NS}:block/{top_in}", "particle": f"{NS}:block/mc_wood"}
 
 # Mystery chest
-model("block/mystery_chest_locked", mt("mc_lock_red", "mc_top"), base_elements() + padlock() + lid_elements() + hasp() + shackle())
-model("block/mystery_chest_ready", mt("mc_lock_green", "mc_top"), base_elements() + padlock() + lid_elements() + hasp() + shackle_open())
-model("block/mystery_chest_anim", mt("mc_lock_green", "mc_inside_gold"), base_elements() + padlock())
-model("block/mystery_chest_open", mt("mc_lock_green", "mc_inside_gold"), base_elements() + padlock() + lid_elements(lid_rot()) + hasp(lid_rot()) + shackle_open())
-model("item/mystery_lid", mt("mc_lock_red", "mc_top"), lid_elements() + hasp())
-model("item/mystery_shackle", mt("mc_lock_red", "mc_top"), shackle())
+model("block/mystery_chest_locked", mtex("mc_lock_red", "mc_wood_dark"), base_elements() + padlock() + lid_elements() + hasp() + shackle())
+model("block/mystery_chest_ready", mtex("mc_lock_green", "mc_wood_dark"), base_elements() + padlock() + lid_elements() + hasp() + shackle_open())
+model("block/mystery_chest_anim", mtex("mc_lock_green", "mc_inside_gold"), base_elements() + padlock())
+model("block/mystery_chest_open", mtex("mc_lock_green", "mc_inside_gold"), base_elements() + padlock() + lid_elements(lid_rot()) + hasp(lid_rot()) + shackle_open())
+model("item/mystery_lid", mtex("mc_lock_red", "mc_wood_dark"), lid_elements() + hasp())
+model("item/mystery_shackle", mtex("mc_lock_red", "mc_wood_dark"), shackle())
 
-# Exploration chest (same proportions, teal/dark style, gem clasp instead of padlock)
+# Exploration chest: dark mossy wood, oxidised copper fittings, gem clasp
 def etex(top_in):
-    return {"side": f"{NS}:block/ec_side", "top": f"{NS}:block/ec_top", "dark": f"{NS}:block/ec_dark", "iron": f"{NS}:block/ec_metal",
-            "lockface": f"{NS}:block/ec_gem", "top_in": f"{NS}:block/{top_in}", "particle": f"{NS}:block/ec_side"}
+    return {"wood": f"{NS}:block/ec_wood", "dark": f"{NS}:block/ec_wood_dark", "steel": f"{NS}:block/ec_metal", "iron": f"{NS}:block/ec_metal",
+            "lockface": f"{NS}:block/ec_gem", "gem": f"{NS}:block/ec_gem", "top_in": f"{NS}:block/{top_in}", "particle": f"{NS}:block/ec_wood"}
 def eclasp():
-    return [cube([7, 6.2, 0.3], [9, 8.8, 1.0], {s: "lockface" for s in SIDES + ["up", "down"]})]
+    return [box([6.8, 5.8, -0.2], [9.2, 8.8, 1.0], "gem"), box([6.4, 5.4, 0.3], [9.6, 9.2, 0.6], "steel", skip=("north",))]
 def eplate(rot=None):
-    return [cube([6.5, 9.2, 0.6], [9.5, 12.2, 1.0], {s: "iron" for s in SIDES + ["up", "down"]}, rot)]
-model("block/exploration_chest_closed", etex("ec_top"), base_elements() + eclasp() + lid_elements() + eplate())
-model("block/exploration_chest_anim", etex("ec_dark"), base_elements() + eclasp())
-model("block/exploration_chest_opened", etex("ec_dark"), base_elements() + eclasp() + lid_elements(lid_rot()) + eplate(lid_rot()))
-model("item/explore_lid", etex("ec_top"), lid_elements() + eplate())
+    return [box([6.3, 8.8, 0.55], [9.7, 12.2, 1.0], "steel", rot=rot), box([7.2, 10.2, 0.45], [8.8, 11.4, 0.6], "gem", rot=rot)]
+model("block/exploration_chest_closed", etex("ec_wood_dark"), base_elements() + eclasp() + lid_elements() + eplate())
+model("block/exploration_chest_anim", etex("ec_wood_dark"), base_elements() + eclasp())
+model("block/exploration_chest_opened", etex("ec_wood_dark"), base_elements() + eclasp() + lid_elements(lid_rot()) + eplate(lid_rot()))
+model("item/explore_lid", etex("ec_wood_dark"), lid_elements() + eplate())
 
 YROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 def blockstate(name, prefix, states):
@@ -198,14 +216,12 @@ w(os.path.join(AS, "lang", "de_de.json"), {"block.skyodyssey.mystery_chest": "My
 # ------------------------------------------------------------ world preset: void overworld, nether and end
 def flat(biome):
     return {"type": "minecraft:flat", "settings": {"biome": biome, "features": False, "lakes": False, "layers": [], "structure_overrides": []}}
-preset = {"dimensions": {
+w(os.path.join(ROOT, "data", "minecraft", "worldgen", "world_preset", "normal.json"), {"dimensions": {
     "minecraft:overworld": {"type": "minecraft:overworld", "generator": flat("minecraft:plains")},
     "minecraft:the_nether": {"type": "minecraft:the_nether", "generator": flat("minecraft:nether_wastes")},
-    "minecraft:the_end": {"type": "minecraft:the_end", "generator": flat("minecraft:the_end")},
-}}
-w(os.path.join(ROOT, "data", "minecraft", "worldgen", "world_preset", "normal.json"), preset)
+    "minecraft:the_end": {"type": "minecraft:the_end", "generator": flat("minecraft:the_end")}}})
 
-# ------------------------------------------------------------ compact HUD font
+# ------------------------------------------------------------ compact HUD font (sits on the XP bar)
 FONT5 = {
  "0": [".###.","#...#","#..##","#.#.#","##..#","#...#",".###."], "1": ["..#..",".##..","..#..","..#..","..#..","..#..",".###."],
  "2": [".###.","#...#","....#","...#.","..#..",".#...","#####"], "3": ["#####","...#.","..#..","...#.","....#","#...#",".###."],
@@ -214,14 +230,16 @@ FONT5 = {
  "8": [".###.","#...#","#...#",".###.","#...#","#...#",".###."], "9": [".###.","#...#","#...#",".####","....#","...#.",".##.."],
 }
 def glyph(ch): return [(x, y) for y, r in enumerate(FONT5[ch]) for x, c in enumerate(r) if c == "#"]
-def lerp(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(len(a)))
 
-PW, PH = 60, 13
+# The action bar baseline is ~65 GUI px above the bottom; the XP bar spans 29..24 px above the bottom.
+# ascent is negative so the glyphs hang below the baseline (panel top = 33 px above the bottom).
+PW, PH = 60, 11
+P_ASCENT = -32
+D_ASCENT = P_ASCENT - 2
 def panel(running, pulse=0.0):
     im = Image.new("RGBA", (PW, PH), (0, 0, 0, 0)); px = im.load()
     border = (214, 172, 78) if running else (112, 128, 152)
-    k = 0.85 + 0.15 * pulse
-    border = tuple(int(c * k) for c in border)
+    border = tuple(int(c * (0.85 + 0.15 * pulse)) for c in border)
     r = 2
     def inside(x, y):
         cx = min(max(x, r), PW - 1 - r); cy = min(max(y, r), PH - 1 - r)
@@ -230,11 +248,9 @@ def panel(running, pulse=0.0):
         for x in range(PW):
             if not inside(x, y): continue
             edge = not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1)) or x in (0, PW - 1) or y in (0, PH - 1)
-            if edge: px[x, y] = (*border, 205)
-            else:
-                c = lerp((16, 20, 38), (8, 10, 22), y / (PH - 1)); px[x, y] = (int(c[0]), int(c[1]), int(c[2]), 185)
+            px[x, y] = (*border, 200) if edge else (12, 15, 30, 165)
     dot = (110, 230, 130) if running else (235, 170, 70)
-    for (x, y) in ((2, 5), (3, 5), (2, 6), (3, 6)): px[x, y] = (*dot, 255)
+    for (x, y) in ((2, 4), (3, 4), (2, 5), (3, 5)): px[x, y] = (*dot, 255)
     return im
 
 def blend(a, b, t):
@@ -248,13 +264,13 @@ FDIR = os.path.join(AS, "textures", "font"); os.makedirs(FDIR, exist_ok=True)
 providers = []
 def add_panel(idx, im):
     name = f"panel_{idx:02d}.png"; im.save(os.path.join(FDIR, name))
-    providers.append({"type": "bitmap", "file": f"{NS}:font/{name}", "ascent": PH, "height": PH, "chars": [chr(0xE000 + idx)]})
+    providers.append({"type": "bitmap", "file": f"{NS}:font/{name}", "ascent": P_ASCENT, "height": PH, "chars": [chr(0xE000 + idx)]})
 run0, pause0 = panel(True, 0), panel(False)
 for f in range(12): add_panel(f, panel(True, math.sin(f / 12 * 2 * math.pi) * .5 + .5))
 add_panel(12, pause0)
 for i, t in enumerate((0.2, 0.4, 0.6, 0.8)): add_panel(13 + i, blend(pause0, run0, t))
 
-DW, DH = 6, 10
+DW, DH = 6, 9
 def cell(ch, top, bottom):
     cw = DW if ch != ":" else 3
     im = Image.new("RGBA", (cw, DH), (0, 0, 0, 0)); px = im.load()
@@ -263,20 +279,20 @@ def cell(ch, top, bottom):
         if x + 1 < cw and y + 1 < DH: px[x + 1, y + 1] = (0, 0, 0, 130)
     for (x, y) in pts:
         c = lerp(top, bottom, y / 6); px[x, y] = (int(c[0]), int(c[1]), int(c[2]), 255)
-    px[cw - 1, 0] = (255, 255, 255, 1)  # invisible marker -> constant advance
+    px[cw - 1, 0] = (255, 255, 255, 1)
     return im
 
 def digit_set(prefix, base, top, bottom):
     atlas = Image.new("RGBA", (DW * 10, DH), (0, 0, 0, 0))
     for d in range(10): atlas.paste(cell(str(d), top, bottom), (d * DW, 0))
     atlas.save(os.path.join(FDIR, f"digits_{prefix}.png"))
-    providers.append({"type": "bitmap", "file": f"{NS}:font/digits_{prefix}.png", "ascent": DH, "height": DH, "chars": ["".join(chr(base + d) for d in range(10))]})
+    providers.append({"type": "bitmap", "file": f"{NS}:font/digits_{prefix}.png", "ascent": D_ASCENT, "height": DH, "chars": ["".join(chr(base + d) for d in range(10))]})
     cell(":", top, bottom).save(os.path.join(FDIR, f"colon_{prefix}.png"))
-    providers.append({"type": "bitmap", "file": f"{NS}:font/colon_{prefix}.png", "ascent": DH, "height": DH, "chars": [chr(base + 10)]})
+    providers.append({"type": "bitmap", "file": f"{NS}:font/colon_{prefix}.png", "ascent": D_ASCENT, "height": DH, "chars": [chr(base + 10)]})
 digit_set("run", 0xE020, (255, 247, 222), (240, 212, 150))
 digit_set("pause", 0xE040, (206, 216, 232), (150, 162, 186))
 
-adv = PW + 1  # panel advance
+adv = PW + 1
 def spaces(nd, nc):
     total = nd * 7 + nc * 4; pad = (adv - total) // 2
     return -(adv - pad), adv - pad - total
@@ -289,7 +305,7 @@ icon = Image.new("RGBA", (128, 128))
 for y in range(128):
     for x in range(128):
         t = y / 127; icon.putpixel((x, y), (int(24 + 30 * (1 - t)), int(40 + 70 * (1 - t)), int(90 + 110 * (1 - t)), 255))
-side_im = Image.open(os.path.join(AS, "textures", "block", "mc_side.png")).resize((96, 96), Image.NEAREST)
-icon.alpha_composite(side_im.crop((8, 0, 88, 80)), (24, 36))
+icon.alpha_composite(Image.open(os.path.join(AS, "textures", "block", "mc_wood.png")).resize((80, 80), Image.NEAREST), (24, 30))
+icon.alpha_composite(Image.open(os.path.join(AS, "textures", "block", "mc_iron.png")).resize((26, 26), Image.NEAREST), (51, 62))
 icon.save(os.path.join(AS, "icon.png"))
 print("ok", (b8, f8, b9, f9))

@@ -1,24 +1,24 @@
 {
   "textures": {
-    "side": "skyodyssey:block/mc_side",
-    "top": "skyodyssey:block/mc_top",
-    "dark": "skyodyssey:block/mc_dark",
+    "wood": "skyodyssey:block/mc_wood",
+    "dark": "skyodyssey:block/mc_wood_dark",
+    "steel": "skyodyssey:block/mc_steel",
     "iron": "skyodyssey:block/mc_iron",
     "lockface": "skyodyssey:block/mc_lock_red",
-    "top_in": "skyodyssey:block/mc_top",
-    "particle": "skyodyssey:block/mc_side"
+    "top_in": "skyodyssey:block/mc_wood_dark",
+    "particle": "skyodyssey:block/mc_wood"
   },
   "elements": [
     {
       "from": [
         7.0,
-        8.6,
+        8.9,
         0.0
       ],
       "to": [
-        7.6,
-        10.9,
-        0.5
+        7.55,
+        11.0,
+        0.55
       ],
       "faces": {
         "north": {
@@ -43,14 +43,14 @@
     },
     {
       "from": [
-        8.4,
-        8.6,
+        8.45,
+        8.9,
         0.0
       ],
       "to": [
         9.0,
-        10.9,
-        0.5
+        11.0,
+        0.55
       ],
       "faces": {
         "north": {
@@ -76,13 +76,45 @@
     {
       "from": [
         7.0,
-        10.9,
+        11.0,
         0.0
       ],
       "to": [
         9.0,
-        11.5,
-        0.5
+        11.55,
+        0.55
+      ],
+      "faces": {
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "down": {
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "from": [
+        7.2,
+        11.55,
+        0.1
+      ],
+      "to": [
+        8.8,
+        11.75,
+        0.45
       ],
       "faces": {
         "north": {
