@@ -1,5 +1,6 @@
 package dev.skyodyssey;
 
+import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -31,7 +32,17 @@ public final class Hud {
 	private static final Map<UUID, State> STATES = new HashMap<>();
 
 	/** Called every 2 ticks. */
+	/** The vanilla XP bar shows the Mystery Chest countdown: full bar = chest is ready. */
+	private static void xpBar(MinecraftServer server, ModData data) {
+		if (!data.startGenerated) return;
+		float progress = data.chestReady ? 1.0f : (float) Math.max(0.0, Math.min(1.0, 1.0 - (double) data.chestRemaining / (double) data.chestDurationTicks));
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+			p.connection.send(new ClientboundSetExperiencePacket(progress, 0, 0));
+		}
+	}
+
 	public static void tick(MinecraftServer server, ModData data) {
+		xpBar(server, data);
 		if (!data.hudEnabled) return;
 		long totalSec = data.timerTicks / 20;
 		long h = Math.min(999, totalSec / 3600);

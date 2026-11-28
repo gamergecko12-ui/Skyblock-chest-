@@ -29,10 +29,13 @@
     "minecraft:the_end": {
       "type": "minecraft:the_end",
       "generator": {
-        "type": "minecraft:noise",
-        "settings": "minecraft:end",
-        "biome_source": {
-          "type": "minecraft:the_end"
+        "type": "minecraft:flat",
+        "settings": {
+          "biome": "minecraft:the_end",
+          "features": false,
+          "lakes": false,
+          "layers": [],
+          "structure_overrides": []
         }
       }
     }

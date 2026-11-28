@@ -103,6 +103,9 @@ public final class RevealMenu extends AbstractContainerMenu {
 		for (int col = 0; col < 9; col++) {
 			addSlot(new Slot(inv, col, 8 + col * 18, 143));
 		}
+		for (int i = 0; i < CHEST_SLOTS; i++) {
+			if (loot.getItem(i).isEmpty()) state[i] = 2;
+		}
 		ACTIVE.add(this);
 	}
 

@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.*;
@@ -19,8 +20,8 @@ public final class Chests {
 
 	private static final String DIM = "minecraft:overworld";
 	private static final Pose.Vec LID_HINGE = new Pose.Vec(0, 2 / 16.0, 7 / 16.0);
-	private static final Pose.Vec SHACKLE_PIVOT = new Pose.Vec(-0.7 / 16.0, 0, -8.05 / 16.0);
-	private static final double SHACKLE_LIFT = 3 / 16.0;
+	private static final Pose.Vec SHACKLE_PIVOT = new Pose.Vec(-0.7 / 16.0, 0, -7.75 / 16.0);
+	private static final double SHACKLE_LIFT = 2 / 16.0;
 
 	private static boolean mysteryInUse = false;
 	private static boolean mysteryAnimLock = false;
@@ -43,21 +44,21 @@ public final class Chests {
 		};
 	}
 
-	private static boolean spawnPart(MinecraftServer s, BlockPos pos, String part, String model, String transformation) {
-		String cmd = "execute in " + DIM + " run summon minecraft:item_display " + Cmd.f(pos.getX() + 0.5) + " " + Cmd.f(pos.getY() + 0.5) + " " + Cmd.f(pos.getZ() + 0.5)
+	private static boolean spawnPart(MinecraftServer s, String dim, BlockPos pos, String part, String model, String transformation) {
+		String cmd = "execute in " + dim + " run summon minecraft:item_display " + Cmd.f(pos.getX() + 0.5) + " " + Cmd.f(pos.getY() + 0.5) + " " + Cmd.f(pos.getZ() + 0.5)
 				+ " {Tags:[\"skyod\",\"" + tag(pos, part) + "\"],item:{id:\"minecraft:stick\",count:1,components:{\"minecraft:item_model\":\"skyodyssey:" + model
 				+ "\"}},item_display:\"none\",interpolation_duration:0,transformation:" + transformation + "}";
 		return Cmd.run(s, cmd) > 0;
 	}
 
-	private static void movePart(MinecraftServer s, BlockPos pos, String part, int ticks, String transformation) {
-		Cmd.run(s, "execute in " + DIM + " run data merge entity @e[type=minecraft:item_display,tag=" + tag(pos, part) + ",limit=1] {start_interpolation:0,interpolation_duration:"
+	private static void movePart(MinecraftServer s, String dim, BlockPos pos, String part, int ticks, String transformation) {
+		Cmd.run(s, "execute in " + dim + " run data merge entity @e[type=minecraft:item_display,tag=" + tag(pos, part) + ",limit=1] {start_interpolation:0,interpolation_duration:"
 				+ ticks + ",transformation:" + transformation + "}");
 	}
 
-	private static void killParts(MinecraftServer s, BlockPos pos) {
+	private static void killParts(MinecraftServer s, String dim, BlockPos pos) {
 		for (String part : new String[]{"lid", "shackle"}) {
-			Cmd.run(s, "execute in " + DIM + " run kill @e[type=minecraft:item_display,tag=" + tag(pos, part) + "]");
+			Cmd.run(s, "execute in " + dim + " run kill @e[type=minecraft:item_display,tag=" + tag(pos, part) + "]");
 		}
 	}
 
@@ -69,12 +70,12 @@ public final class Chests {
 		return Pose.transformation(yaw, 'y', angle, SHACKLE_PIVOT, new Pose.Vec(0, SHACKLE_LIFT * Math.min(1.4, angle / 45.0), 0));
 	}
 
-	private static void fx(MinecraftServer s, BlockPos pos, String particle, int count, double spread, double speed) {
-		Cmd.particle(s, DIM, particle, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, spread, 0.3, spread, speed, count);
+	private static void fx(MinecraftServer s, String dim, BlockPos pos, String particle, int count, double spread, double speed) {
+		Cmd.particle(s, dim, particle, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, spread, 0.3, spread, speed, count);
 	}
 
-	private static void snd(MinecraftServer s, BlockPos pos, String sound, float vol, float pitch) {
-		Cmd.sound(s, DIM, sound, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, vol, pitch);
+	private static void snd(MinecraftServer s, String dim, BlockPos pos, String sound, float vol, float pitch) {
+		Cmd.sound(s, dim, sound, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, vol, pitch);
 	}
 
 	private static void msg(ServerPlayer p, String text, ChatFormatting color) {
@@ -133,17 +134,17 @@ public final class Chests {
 			mysteryAnimLock = true;
 			d.animating.put(pos.asLong(), "mystery");
 			setMystery(level, pos, MysteryState.ANIM);
-			boolean ok = spawnPart(server, pos, "lid", "mystery_lid", lid(yaw, 0)) & spawnPart(server, pos, "shackle", "mystery_shackle", shackle(yaw, 0));
+			boolean ok = spawnPart(server, DIM, pos, "lid", "mystery_lid", lid(yaw, 0)) & spawnPart(server, DIM, pos, "shackle", "mystery_shackle", shackle(yaw, 0));
 			if (ok) {
 				Scheduler.after(6, () -> {
-					snd(server, pos, "minecraft:block.iron_trapdoor.open", 1f, 1.4f);
-					movePart(server, pos, "shackle", 8, shackle(yaw, 75));
-					fx(server, pos, "minecraft:end_rod", 12, 0.3, 0.05);
+					snd(server, DIM, pos, "minecraft:block.iron_trapdoor.open", 1f, 1.4f);
+					movePart(server, DIM, pos, "shackle", 8, shackle(yaw, 75));
+					fx(server, DIM, pos, "minecraft:end_rod", 12, 0.3, 0.05);
 				});
 				Scheduler.after(16, () -> {
-					movePart(server, pos, "shackle", 5, shackle(yaw, 45));
-					snd(server, pos, "minecraft:block.amethyst_block.chime", 1f, 1.2f);
-					fx(server, pos, "minecraft:happy_villager", 10, 0.4, 0.0);
+					movePart(server, DIM, pos, "shackle", 5, shackle(yaw, 45));
+					snd(server, DIM, pos, "minecraft:block.amethyst_block.chime", 1f, 1.2f);
+					fx(server, DIM, pos, "minecraft:happy_villager", 10, 0.4, 0.0);
 				});
 				Scheduler.after(24, () -> finishMystery(server, pos, MysteryState.READY));
 				return;
@@ -156,7 +157,7 @@ public final class Chests {
 
 	private static void finishMystery(MinecraftServer server, BlockPos pos, MysteryState finalState) {
 		ServerLevel level = server.overworld();
-		killParts(server, pos);
+		killParts(server, DIM, pos);
 		setMystery(level, pos, finalState);
 		data().animating.remove(pos.asLong());
 		data().markDirty();
@@ -175,7 +176,7 @@ public final class Chests {
 		if (!d.chestReady) {
 			long secs = Math.max(1, d.chestRemaining / 20);
 			msg(p, String.format("The chest is locked. It opens in %02d:%02d.", secs / 60, secs % 60), ChatFormatting.RED);
-			snd(server, pos, "minecraft:block.chest.locked", 1f, 1f);
+			snd(server, DIM, pos, "minecraft:block.chest.locked", 1f, 1f);
 			return;
 		}
 		mysteryInUse = true;
@@ -185,16 +186,16 @@ public final class Chests {
 		d.animating.put(pos.asLong(), "mystery");
 		d.save();
 		boolean disp = Config.displayAnimations
-				&& spawnPart(server, pos, "lid", "mystery_lid", lid(yaw, 0))
-				& spawnPart(server, pos, "shackle", "mystery_shackle", shackle(yaw, 45));
+				&& spawnPart(server, DIM, pos, "lid", "mystery_lid", lid(yaw, 0))
+				& spawnPart(server, DIM, pos, "shackle", "mystery_shackle", shackle(yaw, 45));
 		setMystery(level, pos, disp ? MysteryState.ANIM : MysteryState.OPEN);
-		snd(server, pos, "minecraft:block.chest.open", 1f, 0.9f);
+		snd(server, DIM, pos, "minecraft:block.chest.open", 1f, 0.9f);
 		if (disp) {
 			Scheduler.after(1, () -> {
-				movePart(server, pos, "lid", 9, lid(yaw, 62));
-				fx(server, pos, "minecraft:end_rod", 14, 0.35, 0.04);
+				movePart(server, DIM, pos, "lid", 9, lid(yaw, 62));
+				fx(server, DIM, pos, "minecraft:end_rod", 14, 0.35, 0.04);
 			});
-			Scheduler.after(10, () -> movePart(server, pos, "lid", 5, lid(yaw, 55)));
+			Scheduler.after(10, () -> movePart(server, DIM, pos, "lid", 5, lid(yaw, 55)));
 		}
 		Scheduler.after(disp ? 10 : 2, () -> {
 			ServerPlayer sp = server.getPlayerList().getPlayer(p.getUUID());
@@ -223,20 +224,26 @@ public final class Chests {
 		d.save();
 		MysteryState fin = empty ? MysteryState.LOCKED : MysteryState.READY;
 		if (!disp) {
-			snd(server, pos, "minecraft:block.chest.close", 1f, 0.9f);
+			snd(server, DIM, pos, "minecraft:block.chest.close", 1f, 0.9f);
 			finishMystery(server, pos, fin);
 			return;
 		}
 		mysteryAnimLock = true;
-		movePart(server, pos, "lid", 8, lid(yaw, 0));
-		Scheduler.after(7, () -> snd(server, pos, "minecraft:block.chest.close", 1f, 0.9f));
+		movePart(server, DIM, pos, "lid", 8, lid(yaw, 0));
+		Scheduler.after(7, () -> snd(server, DIM, pos, "minecraft:block.chest.close", 1f, 0.9f));
 		if (empty) {
 			Scheduler.after(9, () -> {
-				movePart(server, pos, "shackle", 6, shackle(yaw, 0));
-				snd(server, pos, "minecraft:block.iron_trapdoor.close", 1f, 1.2f);
+				movePart(server, DIM, pos, "shackle", 6, shackle(yaw, 0));
+				snd(server, DIM, pos, "minecraft:block.iron_trapdoor.close", 1f, 1.2f);
 			});
 		}
 		Scheduler.after(empty ? 17 : 10, () -> finishMystery(server, pos, fin));
+	}
+
+	private static String dimOf(MinecraftServer s, ServerLevel l) {
+		if (l == s.getLevel(Level.END)) return "minecraft:the_end";
+		if (l == s.getLevel(Level.NETHER)) return "minecraft:the_nether";
+		return DIM;
 	}
 
 	// ------------------------------------------------------------------ exploration chests
@@ -254,6 +261,7 @@ public final class Chests {
 
 	public static void interactExplore(ServerPlayer p, ServerLevel level, BlockPos pos, BlockState state) {
 		MinecraftServer server = level.getServer();
+		String dim = dimOf(server, level);
 		ModData d = data();
 		long key = pos.asLong();
 		ExploreState es = state.getValue(ExplorationChestBlock.STATE);
@@ -266,7 +274,7 @@ public final class Chests {
 				openExploreMenu(server, level, p, pos, key, pend);
 			} else {
 				msg(p, "This chest has already been looted.", ChatFormatting.GRAY);
-				snd(server, pos, "minecraft:block.chest.locked", 0.6f, 1.2f);
+				snd(server, dim, pos, "minecraft:block.chest.locked", 0.6f, 1.2f);
 			}
 			return;
 		}
@@ -283,21 +291,21 @@ public final class Chests {
 		d.save();
 		exploreInUse.add(key);
 		int yaw = yaw(state.getValue(ExplorationChestBlock.FACING));
-		boolean disp = Config.displayAnimations && spawnPart(server, pos, "lid", "explore_lid", lid(yaw, 0));
-		snd(server, pos, "minecraft:block.chest.open", 1f, 0.8f);
+		boolean disp = Config.displayAnimations && spawnPart(server, dim, pos, "lid", "explore_lid", lid(yaw, 0));
+		snd(server, dim, pos, "minecraft:block.chest.open", 1f, 0.8f);
 		if (disp) {
 			setExplore(level, pos, ExploreState.ANIM);
 			Scheduler.after(1, () -> {
-				movePart(server, pos, "lid", 7, lid(yaw, 66));
-				fx(server, pos, "minecraft:enchant", 30, 0.5, 0.6);
+				movePart(server, dim, pos, "lid", 7, lid(yaw, 66));
+				fx(server, dim, pos, "minecraft:enchant", 30, 0.5, 0.6);
 			});
-			Scheduler.after(9, () -> movePart(server, pos, "lid", 5, lid(yaw, 45)));
+			Scheduler.after(9, () -> movePart(server, dim, pos, "lid", 5, lid(yaw, 45)));
 			Scheduler.after(16, () -> {
-				killParts(server, pos);
+				killParts(server, dim, pos);
 				setExplore(level, pos, ExploreState.OPENED);
 				d.animating.remove(key);
 				d.markDirty();
-				fx(server, pos, "minecraft:happy_villager", 8, 0.4, 0.0);
+				fx(server, dim, pos, "minecraft:happy_villager", 8, 0.4, 0.0);
 			});
 		} else {
 			setExplore(level, pos, ExploreState.OPENED);
@@ -344,9 +352,14 @@ public final class Chests {
 		ServerLevel level = server.overworld();
 		for (Map.Entry<Long, String> e : new ArrayList<>(d.animating.entrySet())) {
 			BlockPos pos = BlockPos.of(e.getKey());
-			killParts(server, pos);
-			if ("mystery".equals(e.getValue())) setMystery(level, pos, d.chestReady ? MysteryState.READY : MysteryState.LOCKED);
-			else setExplore(level, pos, ExploreState.OPENED);
+			for (String dd : new String[]{"minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"}) killParts(server, dd, pos);
+			if ("mystery".equals(e.getValue())) {
+				setMystery(level, pos, d.chestReady ? MysteryState.READY : MysteryState.LOCKED);
+			} else {
+				setExplore(level, pos, ExploreState.OPENED);
+				ServerLevel endLevel = server.getLevel(Level.END);
+				if (endLevel != null) setExplore(endLevel, pos, ExploreState.OPENED);
+			}
 		}
 		d.animating.clear();
 		BlockPos mp = mysteryPos();

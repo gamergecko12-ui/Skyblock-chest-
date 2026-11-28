@@ -74,6 +74,10 @@ public class SkyOdyssey implements ModInitializer {
 		if (!data.startGenerated) {
 			IslandGenerator.generateStart(overworld, data);
 		}
+		if (!data.endGenerated) {
+			ServerLevel end = s.getLevel(Level.END);
+			if (end != null) IslandGenerator.generateEnd(end, data);
+		}
 		Cmd.run(s, "execute in minecraft:overworld run setworldspawn 0 65 0");
 		Chests.repair(s);
 		data.markDirty();

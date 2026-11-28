@@ -106,6 +106,7 @@ public final class LootRoller {
 			case RARE -> List.of(e(Items.DIAMOND, 1, 3, 6), e(Items.EMERALD, 2, 6, 6), e(Items.AMETHYST_SHARD, 4, 12, 5), e(Items.ENDER_PEARL, 1, 3, 5), e(Items.PRISMARINE_SHARD, 2, 6, 3));
 			case MUSHROOM -> List.of(e(Items.RED_MUSHROOM, 3, 8, 7), e(Items.BROWN_MUSHROOM, 3, 8, 7), e(Items.MUSHROOM_STEW, 1, 3, 5), e(Items.BOWL, 2, 6, 4), e(Items.BONE_MEAL, 4, 10, 5));
 			case BADLANDS -> List.of(e(Items.TERRACOTTA, 8, 24, 7), e(Items.GOLD_INGOT, 3, 8, 6), e(Items.RAIL, 8, 24, 5), e(Items.POWERED_RAIL, 2, 8, 4), e(Items.TNT, 2, 6, 4));
+			case END -> List.of(e(Items.ENDER_PEARL, 2, 6, 8), e(Items.CHORUS_FRUIT, 4, 12, 7), e(Items.END_STONE, 8, 24, 6), e(Items.PURPUR_BLOCK, 4, 16, 5), e(Items.SHULKER_SHELL, 1, 2, 3));
 			default -> COMMON;
 		};
 	}

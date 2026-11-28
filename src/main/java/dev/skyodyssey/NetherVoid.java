@@ -52,8 +52,15 @@ public final class NetherVoid {
 					int h = alongX ? p.getX() : p.getZ();
 					int d = alongX ? p.getZ() : p.getX();
 					boolean inFrame = d == depth && h >= minH - 1 && h <= maxH + 1 && p.getY() >= minY - 1 && p.getY() <= maxY + 1;
-					if (!inFrame) nether.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+					boolean step = p.getY() == minY - 1 && h >= minH && h <= maxH && Math.abs(d - depth) == 1;
+					if (!inFrame && !step) nether.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
 				}
+			}
+		}
+		for (int h = minH; h <= maxH; h++) {
+			for (int dd = -1; dd <= 1; dd += 2) {
+				BlockPos sp = alongX ? new BlockPos(h, minY - 1, depth + dd) : new BlockPos(depth + dd, minY - 1, h);
+				nether.setBlock(sp, Blocks.OBSIDIAN.defaultBlockState(), 2);
 			}
 		}
 	}

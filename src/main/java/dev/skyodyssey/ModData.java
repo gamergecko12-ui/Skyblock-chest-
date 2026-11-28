@@ -22,6 +22,7 @@ public final class ModData {
 	public boolean fresh;                 // true if no data file existed
 	public boolean enabled = true;        // skyblock logic active in this world
 	public boolean startGenerated;
+	public boolean endGenerated;
 	public long mysteryPos = Long.MIN_VALUE;
 	public final Set<Long> cells = new HashSet<>();
 	public final Set<String> welcomed = new HashSet<>();
@@ -64,6 +65,7 @@ public final class ModData {
 		}
 		d.enabled = bool(p, "enabled", true);
 		d.startGenerated = bool(p, "startGenerated", false);
+		d.endGenerated = bool(p, "endGenerated", false);
 		d.mysteryPos = lng(p, "mysteryPos", Long.MIN_VALUE);
 		d.chestDurationTicks = Math.max(1200L, lng(p, "chestDurationTicks", d.chestDurationTicks));
 		d.chestReady = bool(p, "chestReady", false);
@@ -113,6 +115,7 @@ public final class ModData {
 		Properties p = new Properties();
 		p.setProperty("enabled", Boolean.toString(enabled));
 		p.setProperty("startGenerated", Boolean.toString(startGenerated));
+		p.setProperty("endGenerated", Boolean.toString(endGenerated));
 		p.setProperty("mysteryPos", Long.toString(mysteryPos));
 		p.setProperty("chestDurationTicks", Long.toString(chestDurationTicks));
 		p.setProperty("chestReady", Boolean.toString(chestReady));

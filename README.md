@@ -53,3 +53,15 @@ einmalige **Erkundungstruhen** (bleiben für immer ~45° offen), leerer **Void-N
 
 ## Nicht getestet
 Kompilierung, Weltgenerierung, Truhen-Animationen, Portal-Bereinigung und HUD-Darstellung im Spiel sind **nicht** getestet.
+
+## Änderungen in Version 1.1
+* Kompaktes, dezentes Timer-HUD (kein Label), sitzt knapp über der Gesundheits-/XP-Leiste.
+* Neues, vanilla-nahes Truhenmodell mit sauberem Eisen-Vorhängeschloss (Bügel schwenkt auf, offener Zustand mit 45°-Deckel).
+* Leere Slots in der Truhe zeigen nichts mehr an; nur Slots mit Item haben bis zum Aufdecken einen Platzhalter.
+* Startinsel: zufällige Form, Baum- und Truhenposition je Seed, kein Teich mehr.
+* Deutlich mehr Inseln mit Truhen (75-100 %).
+* **XP-Leiste = Truhen-Timer:** voll = Mystery Chest bereit (zeigt nicht deine echten XP).
+* Client: beim ersten Start Render-Distanz 24 und Simulations-Distanz 6 (einmalig, danach frei änderbar).
+* Nether: Nach Portal-Ankunft liegen je 2 Obsidianblöcke vor und hinter dem Portal zum Herausgehen.
+* End (Skyblock-Stil): Void, kleine Hauptinsel mit Drache und 4 Obsidian-Säulen mit Kristallen, Trittinseln von der
+  Ankunftsplattform (x=100) zur Mitte und 2 Schatzinseln mit Truhen.

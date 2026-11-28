@@ -334,42 +334,116 @@ public final class IslandGenerator {
 
 	// ------------------------------------------------------------------ starting island
 
-	/** Classic, recognisable start island with tree, pond, sugar cane and the Mystery Chest. */
+	private static double startRadius(int R, double a, double b, double th) {
+		return R * (0.78 + 0.22 * (0.6 * Math.sin(2 * th + a) + 0.4 * Math.sin(3 * th + b)));
+	}
+
+	private static boolean startInside(int x, int z, int R, double a, double b) {
+		double d = Math.sqrt(x * x + z * z);
+		return d <= startRadius(R, a, b, Math.atan2(z, x)) - 1.2;
+	}
+
+	/** Start island: shape, tree and chest position are derived from the world seed, so every seed looks different. */
 	public static void generateStart(ServerLevel level, ModData data) {
-		preload(level, -24, -24, 24, 24);
-		Random r = new Random(0xC1A55C5L);
-		int R = 8;
+		preload(level, -32, -32, 32, 32);
+		Random r = new Random(level.getSeed() ^ 0x5DEECE66DL);
+		int R = 9 + r.nextInt(3);
+		double a = r.nextDouble() * Math.PI * 2, b = r.nextDouble() * Math.PI * 2;
 		int top = START_CENTER.getY();
 		for (int dx = -R; dx <= R; dx++) {
 			for (int dz = -R; dz <= R; dz++) {
 				double d = Math.sqrt(dx * dx + dz * dz);
-				double th = Math.atan2(dz, dx);
-				double rr = R * (0.78 + 0.22 * (0.6 * Math.sin(2 * th + 0.7) + 0.4 * Math.sin(3 * th + 2.1)));
+				double rr = startRadius(R, a, b, Math.atan2(dz, dx));
 				if (d > rr) continue;
 				double t = d / rr;
 				int depth = (int) Math.round(6 * Math.sqrt(Math.max(0, 1 - t * t))) + 1;
 				for (int k = 0; k <= depth; k++) {
-					Block b = k == 0 ? Blocks.GRASS_BLOCK : (k <= 3 ? Blocks.DIRT : (r.nextInt(6) == 0 ? Blocks.COBBLESTONE : Blocks.STONE));
-					set(level, dx, top - k, dz, b);
+					Block blk = k == 0 ? Blocks.GRASS_BLOCK : (k <= 3 ? Blocks.DIRT : (r.nextInt(6) == 0 ? Blocks.COBBLESTONE : Blocks.STONE));
+					set(level, dx, top - k, dz, blk);
 				}
 			}
 		}
 		set(level, 0, top - 7, 0, Blocks.BEDROCK);
-		// pond (2x2 -> infinite water)
-		for (int px = 2; px <= 3; px++) for (int pz = -3; pz <= -2; pz++) set(level, px, top, pz, Blocks.WATER);
-		set(level, 1, top + 1, -3, Blocks.SUGAR_CANE);
-		set(level, 4, top + 1, -3, Blocks.SUGAR_CANE);
-		// starter tree
-		tree(level, -4, top + 1, -3, Blocks.OAK_LOG, Blocks.OAK_LEAVES, 5, 2, false);
-		set(level, -2, top + 1, 2, Blocks.SHORT_GRASS);
-		set(level, 3, top + 1, 3, Blocks.DANDELION);
-		set(level, -3, top + 1, 4, Blocks.POPPY);
-		// Mystery Chest
-		level.setBlock(START_CHEST, ModBlocks.MYSTERY_CHEST.defaultBlockState()
-				.setValue(MysteryChestBlock.FACING, Direction.NORTH)
+		// tree
+		double ta = r.nextDouble() * Math.PI * 2;
+		double td = 3.5 + r.nextDouble() * 1.5;
+		int tx = 0, tz = 0;
+		for (; td >= 3; td -= 0.5) {
+			tx = (int) Math.round(Math.cos(ta) * td);
+			tz = (int) Math.round(Math.sin(ta) * td);
+			if (startInside(tx, tz, R, a, b)) break;
+		}
+		boolean birch = r.nextInt(4) == 0;
+		tree(level, tx, top + 1, tz, birch ? Blocks.BIRCH_LOG : Blocks.OAK_LOG, birch ? Blocks.BIRCH_LEAVES : Blocks.OAK_LEAVES, 5 + r.nextInt(2), 2, false);
+		// chest on the other side of the island, facing the centre
+		int cx = 0, cz = 0;
+		for (int attempt = 0; attempt < 12; attempt++) {
+			double ca = ta + Math.PI / 2 + r.nextDouble() * Math.PI;
+			double cd = 3 + r.nextDouble() * 1.5;
+			cx = (int) Math.round(Math.cos(ca) * cd);
+			cz = (int) Math.round(Math.sin(ca) * cd);
+			if (startInside(cx, cz, R, a, b) && Math.abs(cx - tx) + Math.abs(cz - tz) >= 5) break;
+		}
+		Direction facing = Math.abs(cx) >= Math.abs(cz) ? (cx > 0 ? Direction.WEST : Direction.EAST) : (cz > 0 ? Direction.NORTH : Direction.SOUTH);
+		// a few flowers / grass
+		for (int i = 0; i < 6; i++) {
+			int fx = r.nextInt(2 * R + 1) - R, fz = r.nextInt(2 * R + 1) - R;
+			if (!startInside(fx, fz, R, a, b)) continue;
+			if (Math.abs(fx - tx) <= 2 && Math.abs(fz - tz) <= 2) continue;
+			if (fx == cx && fz == cz) continue;
+			if (fx == 0 && fz == 0) continue;
+			set(level, fx, top + 1, fz, i % 3 == 0 ? Blocks.DANDELION : i % 3 == 1 ? Blocks.POPPY : Blocks.SHORT_GRASS);
+		}
+		BlockPos chestPos = new BlockPos(cx, top + 1, cz);
+		level.setBlock(chestPos, ModBlocks.MYSTERY_CHEST.defaultBlockState()
+				.setValue(MysteryChestBlock.FACING, facing)
 				.setValue(MysteryChestBlock.STATE, MysteryState.LOCKED), FLAGS);
-		data.mysteryPos = START_CHEST.asLong();
+		data.mysteryPos = chestPos.asLong();
 		data.startGenerated = true;
+		data.markDirty();
+	}
+
+	// ------------------------------------------------------------------ the End (skyblock style)
+
+	private static void endDisc(ServerLevel l, int cx, int top, int cz, int R, int maxDepth, Random r) {
+		double a = r.nextDouble() * Math.PI * 2, b = r.nextDouble() * Math.PI * 2;
+		for (int dx = -R; dx <= R; dx++) {
+			for (int dz = -R; dz <= R; dz++) {
+				double d = Math.sqrt(dx * dx + dz * dz);
+				double rr = R * (0.8 + 0.2 * (0.6 * Math.sin(2 * Math.atan2(dz, dx) + a) + 0.4 * Math.sin(3 * Math.atan2(dz, dx) + b)));
+				if (d > rr) continue;
+				double t = d / rr;
+				int depth = (int) Math.round(maxDepth * Math.sqrt(Math.max(0, 1 - t * t))) + 1;
+				for (int k = 0; k <= depth; k++) set(l, cx + dx, top - k, cz + dz, Blocks.END_STONE);
+			}
+		}
+	}
+
+	/**
+	 * End: void with a small central island (dragon + 4 obsidian pillars with crystals), stepping stone islands towards
+	 * the arrival platform at x=100 and two treasure islands. The dragon fight is therefore doable without huge builds.
+	 */
+	public static void generateEnd(ServerLevel end, ModData data) {
+		preload(end, -48, -64, 120, 64);
+		Random r = new Random(end.getSeed() ^ 0xE4DL);
+		endDisc(end, 0, 58, 0, 13, 7, r);
+		int[][] pillars = {{9, 0, 9}, {-9, 0, 11}, {0, 9, 10}, {0, -9, 12}};
+		for (int[] p : pillars) {
+			int px = p[0], pz = p[1], h = p[2];
+			for (int y = 1; y <= h; y++) set(end, px, 58 + y, pz, Blocks.OBSIDIAN);
+			Cmd.run(end.getServer(), "execute in minecraft:the_end run summon minecraft:end_crystal " + (px + 0.5) + " " + (58 + h + 1) + " " + (pz + 0.5) + " {ShowBottom:0b}");
+		}
+		endDisc(end, 28, 55, 4, 4, 3, r);
+		endDisc(end, 52, 53, -4, 4, 3, r);
+		endDisc(end, 76, 51, 3, 5, 3, r);
+		int[][] treasure = {{60, 66, 42}, {-34, 62, 32}};
+		for (int[] t : treasure) {
+			endDisc(end, t[0], t[1], t[2], 6, 4, r);
+			BlockPos cp = new BlockPos(t[0], t[1] + 1, t[2]);
+			end.setBlock(cp, ModBlocks.EXPLORATION_CHEST.defaultBlockState().setValue(ExplorationChestBlock.FACING, Direction.SOUTH), FLAGS);
+			data.chestMeta.put(cp.asLong(), IslandType.END.ordinal() * 10 + 3);
+		}
+		data.endGenerated = true;
 		data.markDirty();
 	}
 }

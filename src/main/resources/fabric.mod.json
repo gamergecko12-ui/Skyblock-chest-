@@ -9,7 +9,8 @@
   "icon": "assets/skyodyssey/icon.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.skyodyssey.SkyOdyssey"]
+    "main": ["dev.skyodyssey.SkyOdyssey"],
+    "client": ["dev.skyodyssey.SkyOdysseyClient"]
   },
   "depends": {
     "fabricloader": ">=0.19.5",
